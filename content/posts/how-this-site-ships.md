@@ -103,8 +103,8 @@ remains largely accurate, but now CI runs via GitHub Actions and the site is dep
 to Cloudflare Workers. Of course things couldn't be that simple though.
 
 Cloudflare defaults to q4 brotli compression, which unfortunately is not quite enough to
-squeeze my homepage in under 10KB and that's obviously unacceptable. So I added an edge
-worker that exists just to serve my precompressed at q11 pages. Now we're back to 9,894B
+squeeze my homepage in under 10 KB and that's obviously unacceptable. So I added an edge
+worker that exists just to serve my precompressed at q11 pages. Now we're back to 9,894 B
 for the homepage (at time of writing) and all is well.
  
 Still no tracking and analytics other than page hits, still overly optimized and compact.
