@@ -45,6 +45,18 @@ function addVary(headers, value) {
   }
 }
 
+function addCacheControlDirective(headers, directive) {
+  const existing = headers.get("Cache-Control");
+  if (!existing) {
+    headers.set("Cache-Control", directive);
+    return;
+  }
+  const tokens = existing.split(",").map((t) => t.trim().toLowerCase());
+  if (!tokens.includes(directive.toLowerCase())) {
+    headers.set("Cache-Control", `${existing}, ${directive}`);
+  }
+}
+
 export default {
   async fetch(request, env) {
     const originResp = await env.ASSETS.fetch(request);
@@ -71,6 +83,8 @@ export default {
       const headers = new Headers(originResp.headers);
       headers.set("Content-Encoding", "br");
       addVary(headers, "Accept-Encoding");
+      // Tell Cloudflare's edge not to decode and re-encode our q11 br body as zstd.
+      addCacheControlDirective(headers, "no-transform");
       headers.delete("Content-Length");
 
       const brLen = brResp.headers.get("Content-Length");
