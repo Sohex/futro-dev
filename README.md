@@ -1,8 +1,8 @@
 # futro.dev
 
 Source for <https://futro.dev> — a Hugo static site with a hand-rolled theme and a
-Typst-rendered resume PDF, shipped as an immutable container image to a self-hosted
-server. For architecture, hard constraints, and CI/deploy internals see
+Typst-rendered resume PDF, deployed to Cloudflare Workers Static Assets via GitHub
+Actions. For architecture, hard constraints, and CI/deploy internals see
 [`CLAUDE.md`](CLAUDE.md); this README is the day-to-day runbook.
 
 ## One-time setup
@@ -87,18 +87,18 @@ YAML, never the templates**, so the two can't drift.
 
 ## Ship it
 
-Commit to a branch and open a PR on the self-hosted Forgejo instance with the `fj` CLI
-(`gh` does not work here):
+Commit to a branch and open a PR on GitHub with the `gh` CLI:
 
 ```bash
 git checkout -b my-change
 git add content/posts/my-thing.md          # stage by name, not -A
 git commit -m "post: my thing"
 git push -u origin my-change
-fj pr create --base main --head my-change "post: my thing" --body "..."
-fj pr merge <n> --method merge --delete
+gh pr create --base main --head my-change --title "post: my thing" --body "..."
+gh pr merge <n> --merge --delete-branch
 ```
 
-Merging to `main` triggers CI (Forgejo Actions): it builds, runs the gates, packs
-`public/` into a `FROM scratch` image, pushes it to the tailnet registry, and fires an
-ntfy deploy trigger. A deploy is just an image pull on the server — no manual step here.
+Merging to `main` triggers GitHub Actions (`.github/workflows/build.yml`): it builds, runs
+the gates, strips the local `*.br` siblings (Cloudflare compresses at the edge), and
+deploys `public/` to Cloudflare Workers Static Assets via `wrangler`. Required repo
+secrets: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.

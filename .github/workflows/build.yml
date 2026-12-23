@@ -18,6 +18,12 @@ jobs:
           ./scripts/install-tools.sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
+      - name: Font subsetter (fonttools)
+        run: |
+          python3 -m venv "$HOME/.font-venv"
+          "$HOME/.font-venv/bin/pip" install -q -r tools/font/requirements.txt
+          echo "FONT_PYTHON=$HOME/.font-venv/bin/python" >> "$GITHUB_ENV"
+
       - name: Build site
         run: ./scripts/build.sh
 
@@ -36,7 +42,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      packages: write
     steps:
       - uses: actions/checkout@v6
 
@@ -45,19 +50,19 @@ jobs:
           name: site
           path: public
 
-      - name: Log in to GHCR
-        uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Remove precompressed brotli siblings
+        run: find public -name '*.br' -delete
 
-      - name: Build and push artifact image
-        uses: docker/build-push-action@v7
+      - name: Deploy site to Cloudflare Workers Static Assets
+        uses: cloudflare/wrangler-action@v4
         with:
-          context: .
-          file: Containerfile
-          push: true
-          tags: |
-            ghcr.io/sohex/futro-dev:latest
-            ghcr.io/sohex/futro-dev:${{ github.sha }}
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy
+
+      - name: Deploy www redirect Worker
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy --config wrangler.www.jsonc

@@ -1,0 +1,16 @@
+# Cloudflare Workers Static Assets response headers.
+# Per-page hash-based CSP lives in each HTML file's <meta> tag (scripts/csp-inline.py);
+# frame-ancestors is set here because browsers ignore it inside <meta>.
+/*
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'
+
+/resume.pdf
+  Cache-Control: public, max-age=3600
+
+/favicon.svg
+  Cache-Control: public, max-age=86400

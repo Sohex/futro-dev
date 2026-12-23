@@ -21,7 +21,8 @@ FONT_PYTHON="${FONT_PYTHON:-python3}"
 
 typst compile --root . --font-path tools/font/masters typst/resume.typ public/resume.pdf
 
-# --- brotli precompression: write quality-11 .br siblings for Caddy's `precompressed br` ---
+# --- brotli precompression: write quality-11 .br siblings for the CI IW10 page-weight gate ---
 # After the PDF, so /resume.pdf is on disk (it's skipped as already-compressed). Uses the same
-# FONT_PYTHON venv (the brotli module ships there for fonttools' woff2 support).
+# FONT_PYTHON venv (the brotli module ships there for fonttools' woff2 support). The publish job
+# deletes *.br before uploading to Cloudflare, which compresses at the edge.
 "$FONT_PYTHON" scripts/brotli-precompress.py public

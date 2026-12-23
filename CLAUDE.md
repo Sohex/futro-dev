@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Source for https://futro.dev — a Hugo static site (custom in-repo theme, no external theme) plus a resume PDF, self-hosted on the owner's OVH server. Design spec and implementation plan live in `docs/superpowers/`.
+Source for https://futro.dev — a Hugo static site (custom in-repo theme, no external theme) plus a resume PDF, deployed to Cloudflare Workers Static Assets via GitHub Actions. Design spec and implementation plan live in `docs/superpowers/`.
 
 ## Commands
 
@@ -34,14 +34,14 @@ There are no unit tests. Verification = `build.sh` then `check.sh`. Build order 
 - **RSS:** the canonical feed is the posts section feed at `/posts/index.xml`; the site-level feed is disabled (`outputs` in `hugo.toml`).
 - **Content:** `content/posts/` and `content/projects/` (one `.md` per entry), `content/_index.md` homepage. No taxonomies (`disableKinds`).
 
-## Forge / PRs
+## CI / deploy (`.github/workflows/build.yml`)
 
-This repo is hosted on a self-hosted Forgejo instance (`git.int.futro.dev`), not GitHub — `gh` does not work here. Use the `fj` CLI for forge operations (PRs, issues, releases, actions): e.g. `fj pr create --base main --head <branch> --body "..."`, `fj pr merge <n> --method merge --delete`.
+GitHub Actions builds with the pinned toolchain (`versions.env`), sets up the `fonttools`/`brotli` venv (`FONT_PYTHON`), runs `build.sh` and `check.sh`, and uploads `public/` as an artifact.
 
-## CI / deploy (`.forgejo/workflows/build.yml`)
+On `push` to `main`, the `publish` job downloads `public/`, deletes `*.br` siblings (kept during `build` solely for `check-page-weight.sh`; Cloudflare compresses dynamically at the edge), and deploys via `cloudflare/wrangler-action@v4` using two configs:
+- `wrangler.jsonc` — pure static-assets Worker for `futro.dev` (`workers_dev: false`, `not_found_handling: "404-page"`, unmetered static requests).
+- `wrangler.www.jsonc` + `cloudflare/www-redirect.js` — tiny edge-only redirect Worker for `www.futro.dev` → `https://futro.dev` (301, preserves path/query; no client JS). Keeps apex traffic completely off the Worker invocation quota.
 
-Forgejo Actions, not GitHub Actions (`.github/workflows/` is empty). Quirks that will bite if "fixed":
-
-- `actions/upload-artifact` / `download-artifact` are pinned at **v3** — Forgejo speaks the classic artifact API; v4+ refuses non-github.com hosts.
-- The publish job (main only) `docker build --push`es a `FROM scratch` image (`Containerfile`, just `COPY public/ /site/`) to `registry.int.futro.dev` (Zot, tailnet-gated, no auth — no registry login step), then triggers deployment via ntfy (`secrets.NTFY_DEPLOY_TOKEN`). The runner's docker is buildx with the container driver, so the push must happen from the build command itself — a separate `docker push` finds no image.
-- This repo's contract ends at "image in registry + ntfy trigger". Caddy config, podman mount, and observability wiring live in the separate IaC repo.
+- Required GitHub repository secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`.
+- Response headers (HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `X-Frame-Options`, `frame-ancestors 'none'`, asset `Cache-Control`) live in `static/_headers` (copied into `public/` by Hugo). The per-page hash-based CSP stays in each HTML file's `<meta>` tag (`scripts/csp-inline.py`).
+- Cloudflare zone settings must keep Email Obfuscation, Rocket Loader, Cloudflare Fonts, and JS Web Analytics disabled so injected HTML/JS does not break the hash-based CSP or IW10 budget.

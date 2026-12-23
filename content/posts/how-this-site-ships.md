@@ -61,43 +61,49 @@ as a base64 `@font-face`, so there's never a separate font request. The
 [resume](/resume/) page and its [PDF](/resume.pdf) are rendered from the same
 YAML file to maintain a single source of truth. The PDF is built by [Typst].
 
-A CI run for the repository is triggered by a push to [Forgejo] or by a merge to
-the main branch. It proceeds by installing the pinned toolchain and then
-executing the build, a process largely coordinated by a bash script with Python
-scripts doing the heavy lifting behind the scenes. First the pages are built out
-by Hugo. With those available, the glyphs on each page can be identified and the
-font subsetting can run. With that in place, inline CSP hashes can be generated
-and added where they're needed. Finally the pages are compressed with brotli to
-get them as small as possible. Once that's done, everything gets validated by
-[lychee] and [htmltest], along with the hard size-limit gates.
+> **Superseded (Dec 2026):**
+> A CI run for the repository is triggered by a push to [Forgejo] or by a merge to
+> the main branch. It proceeds by installing the pinned toolchain and then
+> executing the build, a process largely coordinated by a bash script with Python
+> scripts doing the heavy lifting behind the scenes. First the pages are built out
+> by Hugo. With those available, the glyphs on each page can be identified and the
+> font subsetting can run. With that in place, inline CSP hashes can be generated
+> and added where they're needed. Finally the pages are compressed with brotli to
+> get them as small as possible. Once that's done, everything gets validated by
+> [lychee] and [htmltest], along with the hard size-limit gates.
+>
+> When everything checks out, the static files get copied into a `FROM scratch`
+> container and the image is pushed to my registry. A scratch container maintains
+> a strict separation of concerns: the site itself isn't concerned with how it
+> gets served, it just needs to focus on its real objective — being something
+> worth serving.
+>
+> After the image has been pushed, the CI runner sends an [ntfy] push to a
+> listener which triggers the pull from the IaC side of things (see [dedi-setup]).
+> From there the container is mounted as a
+> read-only image into a single-binary [static-web-server] container, which serves
+> the site from behind the [Caddy] reverse proxy.
+>
+> Nothing on the site phones home, and there's zero client-side analytics or
+> tracking. The Caddy logs feed two arms of server-side observability. [Vector]
+> derives basic metrics like request-count, which are pushed to [VictoriaMetrics]
+> so that [Perses] can give a real-time dashboard and [vmalert] can push to ntfy
+> if errors start spiking. [GoAccess] also reads the raw logs to generate basic
+> traffic analytics.
+>
+> > Wow, that seems excessive. I just push my files to Netlify.
+>
+> And most people probably should! But this lets me ride my data-sovereignty high
+> horse while building out an interesting little CI/CD system under some tight
+> constraints. For me, that's a win.
 
-When everything checks out, the static files get copied into a `FROM scratch`
-container and the image is pushed to my registry. A scratch container maintains
-a strict separation of concerns: the site itself isn't concerned with how it
-gets served, it just needs to focus on its real objective — being something
-worth serving.
+I'm no longer running the server that this site was being hosted on. As such I've
+had to get off my data-sovereignty high horse and send it out to pasture. The above
+remains largely accurate, but now CI runs via GitHub Actions and the site is deployed
+to Cloudflare Workers. Still no tracking and analytics other than page hits, still
+overly optimized and compact.
 
-After the image has been pushed, the CI runner sends an [ntfy] push to a
-listener which triggers the pull from the IaC side of things (see [how this
-server is built] - forthcoming). From there the container is mounted as a
-read-only image into a single-binary [static-web-server] container, which serves
-the site from behind the [Caddy] reverse proxy.
 
-Nothing on the site phones home, and there's zero client-side analytics or
-tracking. The Caddy logs feed two arms of server-side observability. [Vector]
-derives basic metrics like request-count, which are pushed to [VictoriaMetrics]
-so that [Perses] can give a real-time dashboard and [vmalert] can push to ntfy
-if errors start spiking. [GoAccess] also reads the raw logs to generate basic
-traffic analytics.
-
-For more on the server this all runs on, and how all the services on it are set
-up, see [how this server is built] - forthcoming.
-
-> Wow, that seems excessive. I just push my files to Netlify.
-
-And most people probably should! But this lets me ride my data-sovereignty high
-horse while building out an interesting little CI/CD system under some tight
-constraints. For me, that's a win.
 
 [Hugo]: https://gohugo.io/
 [Iosevka]: https://typeof.net/Iosevka/
@@ -114,3 +120,5 @@ constraints. For me, that's a win.
 [Perses]: https://perses.dev/
 [vmalert]: https://docs.victoriametrics.com/vmalert/
 [GoAccess]: https://goaccess.io/
+[dedi-setup]: https://github.com/sohex/dedi-setup
+

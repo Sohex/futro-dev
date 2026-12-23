@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 # Write a quality-11 brotli sibling (foo.html -> foo.html.br) next to every compressible
-# file under public/, so Caddy can serve it via `file_server { precompressed br }` instead
-# of re-compressing per request at a lower quality. Run after build.sh's Hugo + font steps,
-# against public/. Needs the brotli module (the FONT_PYTHON venv). Run from repo root.
+# file under public/, used by check-page-weight.sh to enforce the IW10 wire-size budget.
+# Run after build.sh's Hugo + font + CSP steps, against public/. Needs the brotli module
+# (the FONT_PYTHON venv). The CI deploy step removes *.br before uploading to Cloudflare.
 import sys
 import glob
 import os
 import brotli
 
 # Text-based, worth compressing. Everything else under public/ (woff2 is inlined, the PDF and
-# raster/ico images are already compressed) gets no .br — Caddy then serves it as-is.
+# raster/ico images are already compressed) gets no .br.
 EXTS = (".html", ".css", ".js", ".svg", ".xml", ".json", ".txt", ".webmanifest")
 
 
@@ -26,8 +26,8 @@ def main(public):
         with open(path, "rb") as f:
             raw = f.read()
         comp = brotli.compress(raw, mode=brotli.MODE_TEXT, quality=11)
-        # A .br larger than the original would make Caddy serve a worse payload to br-capable
-        # clients, so leave it off and let Caddy fall back to the identity file.
+        # Skip writing a .br sibling when compression produces no gain so
+        # check-page-weight.sh falls back to the identity file size.
         if len(comp) >= len(raw):
             skipped += 1
             print(f"  skip (no gain)  {path}")
