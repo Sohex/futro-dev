@@ -39,11 +39,11 @@ body {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  body {
+  main {
     animation: settle 0.7s ease-out both;
   }
   @keyframes settle {
-    from { opacity: 0; transform: translateY(6px); }
+    from { opacity: 0.01; transform: translateY(6px); }
   }
 }
 
