@@ -1,7 +1,7 @@
 ---
 title: "How this site ships"
 date: 2026-06-03
-description: "A colophon: Hugo and Typst, a font subset inlined per page, a FROM scratch image, and the pipeline that serves it and observes it."
+description: "A colophon: Hugo and Typst, custom fonts and tiny pages."
 ---
 
 This site is intentionally boring, which took a little work.
@@ -61,7 +61,7 @@ as a base64 `@font-face`, so there's never a separate font request. The
 [resume](/resume/) page and its [PDF](/resume.pdf) are rendered from the same
 YAML file to maintain a single source of truth. The PDF is built by [Typst].
 
-> **Superseded (Dec 2026):**
+**Superseded (Dec 2026):**
 > A CI run for the repository is triggered by a push to [Forgejo] or by a merge to
 > the main branch. It proceeds by installing the pinned toolchain and then
 > executing the build, a process largely coordinated by a bash script with Python
