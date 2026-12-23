@@ -29,7 +29,7 @@ mind now).
 > Great, but what does that mean for me?
 
 It means that every page on this site is immediately served in full as soon as
-the request hits the server. No fancy multiplexing, no CDN, no external
+the request hits the server. No fancy multiplexing, ~~no CDN,~~ no external
 resources. One request, one page, one paint with all the bells and whistles.
 
 > Is that even remotely necessary?

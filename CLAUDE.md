@@ -16,7 +16,7 @@ Source for https://futro.dev — a Hugo static site (custom in-repo theme, no ex
 hugo server                         # local dev server (note: /resume.pdf does not exist in dev — typst only runs in build.sh)
 ```
 
-There are no unit tests. Verification = `build.sh` then `check.sh`. Build order matters: typst writes the PDF into `public/` after Hugo, and the link checkers run after that so the `/resume.pdf` link is covered.
+Verification = `build.sh` then `check.sh`. Build order matters: typst writes the PDF into `public/` after Hugo, and the link checkers run after that so the `/resume.pdf` link is covered.
 
 ## Hard constraints
 

@@ -1,7 +1,7 @@
 ---
 title: "futro.dev"
 date: 2026-06-03
-description: "This website: a static site shipped as an immutable artifact to my own infrastructure."
+description: "This website: smol, static, (ae)sthetic."
 ---
 
 The site you're reading. A deliberately minimal static site that doubles as a
