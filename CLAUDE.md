@@ -38,9 +38,9 @@ There are no unit tests. Verification = `build.sh` then `check.sh`. Build order 
 
 GitHub Actions builds with the pinned toolchain (`versions.env`), sets up the `fonttools`/`brotli` venv (`FONT_PYTHON`), runs `build.sh` and `check.sh`, and uploads `public/` as an artifact.
 
-On `push` to `main`, the `publish` job downloads `public/`, deletes `*.br` siblings (kept during `build` solely for `check-page-weight.sh`; Cloudflare compresses dynamically at the edge), and deploys via `cloudflare/wrangler-action@v4` using two configs:
-- `wrangler.jsonc` — pure static-assets Worker for `futro.dev` (`workers_dev: false`, `not_found_handling: "404-page"`, unmetered static requests).
-- `wrangler.www.jsonc` + `cloudflare/www-redirect.js` — tiny edge-only redirect Worker for `www.futro.dev` → `https://futro.dev` (301, preserves path/query; no client JS). Keeps apex traffic completely off the Worker invocation quota.
+On `push` to `main`, the `publish` job downloads `public/` (including `*.br` siblings) and deploys via `cloudflare/wrangler-action@v4` using two configs:
+- `wrangler.jsonc` + `cloudflare/precompressed-br.js` — Workers Static Assets for `futro.dev` (`workers_dev: false`, `not_found_handling: "404-page"`). Serves quality-11 `*.br` siblings with `encodeBody: "manual"` when clients accept `br` and fails through to Cloudflare's dynamic edge q4 otherwise. `/resume.pdf` and `/favicon.svg` bypass the Worker via `run_worker_first`.
+- `wrangler.www.jsonc` + `cloudflare/www-redirect.js` — tiny edge-only redirect Worker for `www.futro.dev` → `https://futro.dev` (301, preserves path/query; no client JS).
 
 - Required GitHub repository secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`.
 - Response headers (HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `X-Frame-Options`, `frame-ancestors 'none'`, asset `Cache-Control`) live in `static/_headers` (copied into `public/` by Hugo). The per-page hash-based CSP stays in each HTML file's `<meta>` tag (`scripts/csp-inline.py`).

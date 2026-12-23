@@ -50,9 +50,6 @@ jobs:
           name: site
           path: public
 
-      - name: Remove precompressed brotli siblings
-        run: find public -name '*.br' -delete
-
       - name: Deploy site to Cloudflare Workers Static Assets
         uses: cloudflare/wrangler-action@v4
         with:

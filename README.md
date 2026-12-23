@@ -99,6 +99,6 @@ gh pr merge <n> --merge --delete-branch
 ```
 
 Merging to `main` triggers GitHub Actions (`.github/workflows/build.yml`): it builds, runs
-the gates, strips the local `*.br` siblings (Cloudflare compresses at the edge), and
-deploys `public/` to Cloudflare Workers Static Assets via `wrangler`. Required repo
-secrets: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+the gates, and deploys `public/` (including quality-11 `*.br` siblings) to Cloudflare
+Workers Static Assets via `wrangler`. Required repo secrets: `CLOUDFLARE_API_TOKEN` and
+`CLOUDFLARE_ACCOUNT_ID`.

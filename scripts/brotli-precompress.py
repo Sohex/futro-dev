@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 # Write a quality-11 brotli sibling (foo.html -> foo.html.br) next to every compressible
-# file under public/, used by check-page-weight.sh to enforce the IW10 wire-size budget.
-# Run after build.sh's Hugo + font + CSP steps, against public/. Needs the brotli module
-# (the FONT_PYTHON venv). The CI deploy step removes *.br before uploading to Cloudflare.
+# file under public/, used by check-page-weight.sh to enforce the IW10 wire-size budget
+# and served at the edge by cloudflare/precompressed-br.js (falling through to edge q4
+# when a sibling is absent). Run after build.sh's Hugo + font + CSP steps, against public/.
+# Needs the brotli module (the FONT_PYTHON venv).
 import sys
 import glob
 import os
