@@ -60,8 +60,13 @@ function addCacheControlDirective(headers, directive) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.hostname === "staging.futro.dev" && env.STAGING !== "true") {
+      url.hostname = "futro.dev";
+      return Response.redirect(url, 302);
+    }
+
     let originResp = await env.ASSETS.fetch(request);
-    if (url.hostname === "staging.futro.dev") {
+    if (env.STAGING === "true") {
       originResp = new Response(originResp.body, originResp);
       originResp.headers.set("X-Robots-Tag", "noindex");
     }

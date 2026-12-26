@@ -7,6 +7,10 @@
     {
       "pattern": "futro.dev",
       "custom_domain": true
+    },
+    {
+      "pattern": "staging.futro.dev",
+      "custom_domain": true
     }
   ],
   "assets": {
@@ -25,10 +29,13 @@
       "preview_urls": false,
       "routes": [
         {
-          "pattern": "staging.futro.dev",
-          "custom_domain": true
+          "pattern": "staging.futro.dev/*",
+          "zone_name": "futro.dev"
         }
       ],
+      "vars": {
+        "STAGING": "true"
+      },
       "assets": {
         "directory": "./public",
         "binding": "ASSETS",

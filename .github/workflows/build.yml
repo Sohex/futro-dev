@@ -53,6 +53,13 @@ jobs:
           name: site
           path: public
 
+      - name: Ensure staging hostname is attached to the root Worker
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: triggers deploy --env=""
+
       - name: Deploy staging
         id: staging
         uses: cloudflare/wrangler-action@v4
