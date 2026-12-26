@@ -57,6 +57,16 @@ function addCacheControlDirective(headers, directive) {
   }
 }
 
+function matchesValidator(validator, etag) {
+  if (validator === null) return false;
+  if (validator.trim() === "*") return true;
+  if (etag === null) return false;
+  // GET and HEAD use weak comparison. Quoted entity tags can contain commas.
+  const opaqueTag = etag.replace(/^W\//, "");
+  return [...validator.matchAll(/(?:^|,)\s*(?:W\/)?("[^"]*")\s*(?=,|$)/g)]
+    .some(([, tag]) => tag === opaqueTag);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -73,7 +83,7 @@ export default {
     }
 
     if (request.method !== "GET" && request.method !== "HEAD") return originResp;
-    if (originResp.status !== 200 || originResp.headers.has("Content-Encoding")) {
+    if (![200, 304].includes(originResp.status) || originResp.headers.has("Content-Encoding")) {
       return originResp;
     }
     if (!acceptsBrotli(request.headers.get("Accept-Encoding"))) return originResp;
@@ -82,15 +92,33 @@ export default {
     if (!brPath) return originResp;
 
     try {
+      const headersForSibling = new Headers();
+      const validator = request.headers.get("If-None-Match");
+      if (validator !== null) headersForSibling.set("If-None-Match", validator);
       const brResp = await env.ASSETS.fetch(
-        new Request(new URL(brPath, url), { method: request.method }),
+        new Request(new URL(brPath, url), { method: request.method, headers: headersForSibling }),
       );
-      if (brResp.status !== 200) {
+      if (brResp.status !== 200 && brResp.status !== 304) {
         await brResp.body?.cancel();
         return originResp;
       }
 
+      const brEtag = brResp.headers.get("ETag");
+      const notModified = brResp.status === 304 || matchesValidator(validator, brEtag);
       const headers = new Headers(originResp.headers);
+      // The identity asset can match a validator even when the Brotli asset differs.
+      // Recover the identity metadata needed to serve a fresh Brotli body in that case.
+      if (originResp.status === 304 && !notModified) {
+        const metadataRequest = new Request(request, { method: "HEAD" });
+        metadataRequest.headers.delete("If-None-Match");
+        metadataRequest.headers.delete("If-Modified-Since");
+        const metadata = await env.ASSETS.fetch(metadataRequest);
+        if (metadata.status !== 200 || metadata.headers.has("Content-Encoding")) {
+          await brResp.body?.cancel();
+          return originResp;
+        }
+        for (const [name, value] of metadata.headers) headers.set(name, value);
+      }
       headers.set("Content-Encoding", "br");
       addVary(headers, "Accept-Encoding");
       // Tell Cloudflare's edge not to decode and re-encode our q11 br body as zstd.
@@ -98,17 +126,16 @@ export default {
       headers.delete("Content-Length");
 
       const brLen = brResp.headers.get("Content-Length");
-      if (brLen) headers.set("Content-Length", brLen);
+      if (!notModified && brLen) headers.set("Content-Length", brLen);
 
-      const brEtag = brResp.headers.get("ETag");
       if (brEtag) headers.set("ETag", brEtag);
       else headers.delete("ETag");
 
       await originResp.body?.cancel();
+      if (notModified) await brResp.body?.cancel();
 
-      return new Response(request.method === "HEAD" ? null : brResp.body, {
-        status: originResp.status,
-        statusText: originResp.statusText,
+      return new Response(request.method === "HEAD" || notModified ? null : brResp.body, {
+        status: notModified ? 304 : 200,
         headers,
         encodeBody: "manual",
       });

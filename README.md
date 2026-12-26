@@ -2,21 +2,24 @@
 
 Source for <https://futro.dev> — a Hugo static site with a hand-rolled theme and a
 Typst-rendered resume PDF, deployed to Cloudflare Workers Static Assets via GitHub
-Actions. For architecture, hard constraints, and CI/deploy internals see
-[`CLAUDE.md`](CLAUDE.md); this README is the day-to-day runbook.
+Actions. See [`AGENTS.md`](AGENTS.md) for architecture, constraints, and deployment details.
 
 ## One-time setup
 
 ```bash
-./scripts/install-tools.sh   # install pinned hugo, typst, lychee, htmltest into ~/.local/bin
+./scripts/install-tools.sh   # verify SHA-256 and install pinned tools into ~/.local/bin
 ```
 
-The font-inlining step needs a Python venv with `fonttools` + `brotli`. Create it once
-and point `FONT_PYTHON` at it (see `docs/superpowers/plans/2026-06-08-iosevka-custom-build.md`):
+Put `~/.local/bin` on your `PATH` so Hugo can find the installed Dart Sass compiler.
+Use `./scripts/install-tools.sh --update` to resolve current releases and refresh
+`versions.env`.
+
+Create a Python virtual environment for font inlining and Brotli precompression.
+Use the same requirements file as CI and rerun the pip command when it changes.
 
 ```bash
 python3 -m venv ~/.cache/futro-font-venv
-~/.cache/futro-font-venv/bin/pip install fonttools==4.63.0 brotli==1.2.0
+~/.cache/futro-font-venv/bin/pip install -r tools/font/requirements.txt
 export FONT_PYTHON="$HOME/.cache/futro-font-venv/bin/python"   # add to your shell profile
 ```
 
@@ -24,8 +27,8 @@ export FONT_PYTHON="$HOME/.cache/futro-font-venv/bin/python"   # add to your she
 
 ```bash
 hugo server          # live preview at http://localhost:1313  (note: /resume.pdf only exists after build.sh)
-./scripts/build.sh   # full build: hugo --minify, then Typst renders public/resume.pdf, then font inlining
-./scripts/check.sh   # verification gates — run AFTER build.sh (htmltest, lychee, per-page weight budget)
+./scripts/build.sh   # Hugo, per-page font inlining, CSP, Typst PDF, then Brotli precompression
+./scripts/check.sh   # run after build.sh (CSP tests, htmltest, lychee, page-weight checks)
 ```
 
 All content lives in `content/`. Pages are plain Markdown with YAML front matter.
@@ -51,11 +54,11 @@ description: "One-line summary — used for the <meta> description, the listing 
 Body in Markdown. Internal links are root-relative, e.g. [resume](/resume/).
 ```
 
-- `date` drives ordering on `/posts/` and the "approx. N min read" estimate shown on the page.
+- `date` drives ordering on `/posts/`. Hugo calculates the reading-time estimate from the post content.
 - `description` is required for the one-line blurb to appear under the title in lists; it
   also feeds `<meta name="description">` and the Open Graph tags used for link previews.
-- Drafts are excluded from the build. Preview with `hugo server -D`; set `draft: false`
-  (or delete the line) to publish.
+- Preview drafts with `hugo server -D` or run them through the full build with
+  `HUGO_BUILDDRAFTS=true ./scripts/build.sh`. Set `draft: false` or delete the line to publish.
 - Posts are included in the RSS feed at `/posts/index.xml` automatically.
 
 ## Add a project
@@ -87,7 +90,7 @@ YAML, never the templates**, so the two can't drift.
 
 ## Ship it
 
-Commit to a branch and open a PR on GitHub with the `gh` CLI:
+Push a branch to this repository and open a PR against `main`.
 
 ```bash
 git checkout -b my-change
@@ -95,10 +98,17 @@ git add content/posts/my-thing.md          # stage by name, not -A
 git commit -m "post: my thing"
 git push -u origin my-change
 gh pr create --base main --head my-change --title "post: my thing" --body "..."
-gh pr merge <n> --merge --delete-branch
 ```
 
-Merging to `main` triggers GitHub Actions (`.github/workflows/build.yml`): it builds, runs
-the gates, and deploys `public/` (including quality-11 `*.br` siblings) to Cloudflare
-Workers Static Assets via `wrangler`. Required repo secrets: `CLOUDFLARE_API_TOKEN` and
-`CLOUDFLARE_ACCOUNT_ID`.
+The PR workflow builds GitHub's proposed merge tree and deploys the artifact to
+staging. It verifies the HTTP/2 response budget, exact Brotli bodies, and a bodyless
+`304` for the homepage's Brotli ETag before uploading the verified artifact. Keep
+the branch up to date and wait for both `build` and `staging` before merging with
+`gh pr merge <n> --merge --delete-branch`.
+
+After the merge, the publish job deploys the verified artifact for the exact merged
+tree without rebuilding, provided the merge is still the tip of `main`. Staging
+requires a branch in this repository. Configure `CLOUDFLARE_API_TOKEN` and
+`CLOUDFLARE_ACCOUNT_ID` in both GitHub Actions and Dependabot repository secrets.
+Dependabot opens weekly grouped version updates for GitHub Actions and the font
+Python dependencies, with one open version-update PR per ecosystem.
