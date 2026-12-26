@@ -37,14 +37,35 @@ install_release() { # repo tag asset_regex binary_name
     echo "$name $tag already installed"
     return
   fi
-  local url
-  url=$(curl -fsSL "https://api.github.com/repos/$repo/releases/tags/$tag" \
-        | jq -r '.assets[].browser_download_url' | grep -E "$regex" | head -1)
+  local release asset url filename checksum_url checksum
+  release=$(curl -fsSL "https://api.github.com/repos/$repo/releases/tags/$tag")
+  asset=$(jq -c --arg regex "$regex" 'first(.assets[] | select(.name | test($regex))) // {}' <<< "$release")
+  url=$(jq -r '.browser_download_url // empty' <<< "$asset")
   [[ -n "$url" ]] || { echo "ERROR: no asset for $repo $tag matching $regex" >&2; exit 1; }
+  filename=$(jq -r '.name' <<< "$asset")
+  checksum_url=$(jq -r --arg sidecar "$filename.sha256" --arg manifest "${name}_${version_str}_checksums.txt" '
+    first(.assets[] | select(.name == $sidecar or .name == $manifest) | .browser_download_url) // empty
+  ' <<< "$release")
+  if [[ -n "$checksum_url" ]]; then
+    checksum=$(curl -fsSL "$checksum_url" | awk -v filename="$filename" '
+      NF == 2 && ($2 == filename || $2 == "*" filename) { print $1 }
+    ')
+  else
+    # Typst publishes the archive's SHA-256 in GitHub release asset metadata.
+    checksum=$(jq -r '.digest // "" | select(startswith("sha256:")) | ltrimstr("sha256:")' <<< "$asset")
+  fi
+  [[ "$checksum" =~ ^[[:xdigit:]]{64}$ ]] || {
+    echo "ERROR: missing or invalid SHA-256 for $repo $tag asset $filename" >&2
+    exit 1
+  }
   local tmp
   tmp=$(mktemp -d)
   CLEANUP_DIRS+=("$tmp")
   curl -fsSL "$url" -o "$tmp/pkg"
+  (cd "$tmp" && printf '%s  pkg\n' "$checksum" | sha256sum --check --status) || {
+    echo "ERROR: SHA-256 verification failed for $repo $tag asset $filename" >&2
+    exit 1
+  }
   case "$url" in
     *.tar.gz|*.tgz) tar -xzf "$tmp/pkg" -C "$tmp" ;;
     *.tar.xz)       tar -xJf "$tmp/pkg" -C "$tmp" ;;
