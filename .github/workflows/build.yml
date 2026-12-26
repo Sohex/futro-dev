@@ -1,12 +1,13 @@
 name: build
 
 on:
-  push:
-    branches: [main]
   pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, closed]
 
 jobs:
   build:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -35,17 +36,27 @@ jobs:
           name: site
           path: public/
           include-hidden-files: true
+          overwrite: true
 
-  publish:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+  staging:
+    if: github.event.action != 'closed'
     needs: build
     concurrency:
-      group: futro-dev-publish
+      group: futro-dev-staging
       cancel-in-progress: false
     runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
+      - name: Require a branch in this repository for staging
+        env:
+          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          if [[ "$HEAD_REPOSITORY" != "$GITHUB_REPOSITORY" ]]; then
+            echo "::error::Staging requires a branch in this repository."
+            exit 1
+          fi
+
       - uses: actions/checkout@v6
 
       - uses: actions/download-artifact@v8
@@ -53,27 +64,20 @@ jobs:
           name: site
           path: public
 
-      - name: Ensure staging hostname is attached to the root Worker
-        uses: cloudflare/wrangler-action@v4
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: triggers deploy --env=""
-
       - name: Deploy staging
         id: staging
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: deploy --env staging
+          command: deploy --env staging --var STAGING_COMMIT:${{ github.sha }}
 
       - name: Verify staging HTTP/2 response sizes
         timeout-minutes: 10
         run: |
           # A successful deploy can briefly serve mixed asset versions across connections.
           sleep 30
-          python3 scripts/first_flight.py --site public --budget 14480 --wait 180 https://staging.futro.dev
+          python3 scripts/first_flight.py --site public --budget 14480 --wait 180 --staging-commit "$GITHUB_SHA" https://staging.futro.dev
 
       - name: Tear down staging
         if: ${{ always() && steps.staging.outcome != 'skipped' && steps.staging.outcome != '' }}
@@ -83,7 +87,77 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: delete --env staging --name futro-dev-staging --force
 
+      - name: Identify verified artifact
+        id: artifact
+        run: echo "name=verified-site-${{ github.event.number }}-$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.artifact.outputs.name }}
+          path: public/
+          include-hidden-files: true
+          overwrite: true
+
+  publish:
+    if: github.event.action == 'closed' && github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    concurrency:
+      group: futro-dev-publish
+      cancel-in-progress: false
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+
+      - name: Find verified artifact for the merged tree
+        id: artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          name="verified-site-$PR_NUMBER-$(git rev-parse 'HEAD^{tree}')"
+          for attempt in {1..6}; do
+            ids=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/artifacts"               -f name="$name" --paginate               --jq '.artifacts[] | select(.expired == false) | .workflow_run.id' | sort -run)
+            for id in $ids; do
+              run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id")
+              if jq -e --arg head "$PR_HEAD_SHA" '
+                .path == ".github/workflows/build.yml" and
+                .event == "pull_request" and .head_sha == $head and
+                .conclusion == "success"
+              ' <<< "$run" >/dev/null; then
+                echo "run-id=$id" >> "$GITHUB_OUTPUT"
+                echo "name=$name" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+            done
+            if (( attempt < 6 )); then sleep 5; fi
+          done
+          echo "::error::No successful staging artifact matches this PR head and merged tree."
+          exit 1
+
+      - uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.artifact.outputs.run-id }}
+          name: ${{ steps.artifact.outputs.name }}
+          path: public
+
+      - name: Check that this merge is still the tip of main
+        id: main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [[ "$latest" == "$(git rev-parse HEAD)" ]]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Deploy site to Cloudflare Workers Static Assets
+        if: steps.main.outputs.current == 'true'
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -91,6 +165,7 @@ jobs:
           command: deploy --env=""
 
       - name: Deploy www redirect Worker
+        if: steps.main.outputs.current == 'true'
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
