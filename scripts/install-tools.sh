@@ -17,11 +17,13 @@ if [[ "${1:-}" == "--update" ]]; then
   typst_tag=$(latest_tag typst/typst)
   lychee_tag=$(latest_tag lycheeverse/lychee)
   htmltest_tag=$(latest_tag wjdp/htmltest)
+  sass_tag=$(latest_tag sass/dart-sass)
   cat > versions.env <<EOF
 HUGO_VERSION=$hugo_tag
 TYPST_VERSION=$typst_tag
 LYCHEE_VERSION=$lychee_tag
 HTMLTEST_VERSION=$htmltest_tag
+SASS_VERSION=$sass_tag
 EOF
   echo "wrote versions.env:" && cat versions.env
 fi
@@ -29,8 +31,8 @@ fi
 # shellcheck source=/dev/null
 source versions.env
 
-install_release() { # repo tag asset_regex binary_name
-  local repo=$1 tag=$2 regex=$3 name=$4
+install_release() { # repo tag asset_regex binary_name [bundle_directory]
+  local repo=$1 tag=$2 regex=$3 name=$4 bundle=${5:-}
   local version_str="${tag/#v/}"      # v0.162.1 -> 0.162.1
   version_str="${version_str##*-v}"   # lychee-v0.24.2 -> 0.24.2
   if [[ -x "$BIN/$name" ]] && { "$BIN/$name" --version 2>/dev/null || "$BIN/$name" version 2>/dev/null; } | grep -qF "$version_str"; then
@@ -51,7 +53,7 @@ install_release() { # repo tag asset_regex binary_name
       NF == 2 && ($2 == filename || $2 == "*" filename) { print $1 }
     ')
   else
-    # Typst publishes the archive's SHA-256 in GitHub release asset metadata.
+    # Typst and Dart Sass publish SHA-256 in GitHub release asset metadata.
     checksum=$(jq -r '.digest // "" | select(startswith("sha256:")) | ltrimstr("sha256:")' <<< "$asset")
   fi
   [[ "$checksum" =~ ^[[:xdigit:]]{64}$ ]] || {
@@ -74,7 +76,16 @@ install_release() { # repo tag asset_regex binary_name
   local bin_path
   bin_path=$(find "$tmp" -type f -name "$name" | head -1)
   [[ -n "$bin_path" ]] || { echo "ERROR: binary '$name' not found in extracted archive from $url" >&2; exit 1; }
-  install -m 0755 "$bin_path" "$BIN/$name"
+  if [[ -n "$bundle" ]]; then
+    # Dart Sass's launcher expects its bundled runtime and snapshot beside it.
+    local bundle_path="$BIN/$bundle-$version_str"
+    if [[ ! -d "$bundle_path" ]]; then
+      mv -T "$tmp/$bundle" "$bundle_path"
+    fi
+    ln -sfn "$bundle-$version_str/$name" "$BIN/$name"
+  else
+    install -m 0755 "$bin_path" "$BIN/$name"
+  fi
   echo "installed $name $tag -> $BIN/$name"
 }
 
@@ -82,3 +93,4 @@ install_release gohugoio/hugo      "$HUGO_VERSION"     'hugo_extended_.*_linux-a
 install_release typst/typst        "$TYPST_VERSION"    'typst-x86_64-unknown-linux-musl\.tar\.xz$' typst
 install_release lycheeverse/lychee "$LYCHEE_VERSION"   'x86_64-unknown-linux-gnu\.tar\.gz$'        lychee
 install_release wjdp/htmltest      "$HTMLTEST_VERSION" 'linux_amd64\.tar\.gz$'                     htmltest
+install_release sass/dart-sass     "$SASS_VERSION"     '^dart-sass-.*-linux-x64\.tar\.gz$'         sass dart-sass

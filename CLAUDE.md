@@ -9,14 +9,14 @@ Source for https://futro.dev — a Hugo static site (custom in-repo theme, no ex
 ## Commands
 
 ```bash
-./scripts/install-tools.sh          # verify and install pinned Hugo, Typst, lychee, and htmltest from versions.env
+./scripts/install-tools.sh          # verify and install Hugo, Dart Sass, Typst, lychee, and htmltest
 ./scripts/install-tools.sh --update # resolve latest releases, rewrite versions.env, install
 ./scripts/build.sh                  # Hugo, per-page font inlining, CSP, Typst PDF, and Brotli precompression
 ./scripts/check.sh                  # CSP tests, htmltest, lychee, and page-weight checks after build.sh
 hugo server                         # local dev server (note: /resume.pdf does not exist in dev — typst only runs in build.sh)
 ```
 
-Run `build.sh` before `check.sh` so the link checkers see the generated `/resume.pdf`. Set `FONT_PYTHON` to a Python virtual environment with the versions in `tools/font/requirements.txt`. The installer verifies new downloads before extraction using the release checksum files for Hugo, lychee, and htmltest, and GitHub's release asset SHA-256 digest for Typst.
+Run `build.sh` before `check.sh` so the link checkers see the generated `/resume.pdf`. Set `FONT_PYTHON` to a Python virtual environment with the versions in `tools/font/requirements.txt`. The installer verifies new downloads before extraction using release checksum files for Hugo, lychee, and htmltest, and GitHub's release asset SHA-256 digests for Typst and Dart Sass. Hugo invokes the pinned Dart Sass compiler from `PATH`.
 
 ## Hard constraints
 

@@ -10,8 +10,9 @@ Actions. See [`AGENTS.md`](AGENTS.md) for architecture, constraints, and deploym
 ./scripts/install-tools.sh   # verify SHA-256 and install pinned tools into ~/.local/bin
 ```
 
-Put `~/.local/bin` on your `PATH`. Use `./scripts/install-tools.sh --update` to resolve
-current releases and refresh `versions.env`.
+Put `~/.local/bin` on your `PATH` so Hugo can find the installed Dart Sass compiler.
+Use `./scripts/install-tools.sh --update` to resolve current releases and refresh
+`versions.env`.
 
 Create a Python virtual environment for font inlining and Brotli precompression.
 Use the same requirements file as CI and rerun the pip command when it changes.
