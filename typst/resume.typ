@@ -67,13 +67,15 @@
   #for e in job.at("engagements", default: ()) [
     #v(0.05em)
     #pad(left: 0.8em)[
-      #grid(
-        columns: (1fr, auto),
-        column-gutter: 1em,
-        [*#e.company* — #emph(e.role)],
-        [#e.when],
-      )
-      #if e.at("location", default: "") != "" [#text(size: 9pt, style: "italic", e.location)]
+      #block(sticky: true)[
+        #grid(
+          columns: (1fr, auto),
+          column-gutter: 1em,
+          [*#e.company* — #emph(e.role)],
+          [#e.when],
+        )
+        #if e.at("location", default: "") != "" [#text(size: 9pt, style: "italic", e.location)]
+      ]
       #for b in e.bullets [- #b]
     ]
   ]

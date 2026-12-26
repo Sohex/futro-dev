@@ -24,7 +24,7 @@
 <h2 class="section-label">Projects</h2>
 {{ range . }}
 <article class="job project">
-  <h3><a href="{{ .url }}">{{ .name }}</a></h3>
+  <h3>{{ if .url }}<a href="{{ .url }}">{{ .name }}</a>{{ else }}{{ .name }}{{ end }}</h3>
   <ul>{{ range .bullets }}<li>{{ . }}</li>{{ end }}</ul>
 </article>
 {{ end }}
