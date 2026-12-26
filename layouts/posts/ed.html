@@ -3,7 +3,7 @@
 {{ define "main" }}
 <style>
 :root[data-system-font] { --fg-muted: light-dark(#6a644f, #948d7c); }
-.ed-src[hidden], .ed-stage[hidden], .ed-in[hidden], .ed-skip[hidden] { display: none; }
+:root [hidden] { display: none; }
 .ed-doc { overflow-wrap: anywhere; }
 .ed-src, .ed-doc pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .ed-pane {
@@ -68,8 +68,7 @@
     height: clamp(20rem, 65dvh, 48rem);
   }
   .ed-pane {
-    grid-column: 2;
-    grid-row: 1;
+    grid-area: 1 / 2;
     position: static;
     display: flex;
     flex-direction: column;
@@ -79,8 +78,7 @@
   .ed-pane .ed-term { flex: 1; max-height: none; }
   .ed-in { flex: none; }
   .ed-doc {
-    grid-column: 1;
-    grid-row: 1;
+    grid-area: 1 / 1;
     overflow: auto;
     border: 1px solid var(--rule);
     border-radius: 4px;

@@ -17,15 +17,16 @@ BASELINE = 6676  # bytes; the old shared subset every page used to pay. Each pag
 FACE = ('<style>@font-face{{font-family:"Iosevka Custom";font-style:normal;font-weight:400;'
         'font-display:swap;src:url(data:font/woff2;base64,{b64}) format("woff2")}}</style>')
 
-# System-font pages keep Iosevka for the site header and footer only. The separate family name
-# stops body text picking up whichever glyphs happen to be in that small subset.
+# System-font pages use a small Iosevka subset for the site header, footer, and article title.
+# The separate family name keeps those glyphs from being picked up by body text.
 CHROME_BLOCKS = re.compile(r'<(header|footer)\s[^>]*class="?site-\1\b.*?</\1>', re.S)
 CHROME_FACE = FACE.replace('"Iosevka Custom"', '"Iosevka Chrome"') + (
     '<style>.site-header,.site-footer{{font-family:"Iosevka Chrome",ui-monospace,monospace}}</style>')
 
 
 def subset_woff2(chars, master_cmap):
-    font = TTFont(MASTER)            # reload per page: Subsetter.subset() mutates in place
+    # Reload for each subset and preserve the master timestamp for repeatable output.
+    font = TTFont(MASTER, recalcTimestamp=False)
     opts = Options()
     opts.layout_features = []        # match the old --layout-features='' (ship no features)
     opts.layout_closure = False      # match the old --no-layout-closure
@@ -59,7 +60,12 @@ def inject(path, master_cmap):
         blocks = [m.group(0) for m in CHROME_BLOCKS.finditer(page)]
         if len(blocks) != 2:
             sys.exit(f"font-inline: {path} needs one site header and one site footer, found {len(blocks)}")
-        page_chars, face = extract_html_chars("".join(blocks)), CHROME_FACE
+        face = CHROME_FACE
+        article_title = re.search(r'<article>\s*<header>\s*<h1>.*?</h1>', page, re.S)
+        if article_title:
+            blocks.append(article_title.group(0))
+            face = face.replace(".site-footer{{", ".site-footer,article>header>h1{{")
+        page_chars = extract_html_chars("".join(blocks))
     else:
         page_chars, face = extract_html_chars(page), FACE
     woff2 = subset_woff2(page_chars, master_cmap)
