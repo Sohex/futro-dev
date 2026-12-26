@@ -69,6 +69,7 @@ export default {
     if (env.STAGING === "true") {
       originResp = new Response(originResp.body, originResp);
       originResp.headers.set("X-Robots-Tag", "noindex");
+      if (env.STAGING_COMMIT) originResp.headers.set("X-Staging", env.STAGING_COMMIT);
     }
 
     if (request.method !== "GET" && request.method !== "HEAD") return originResp;

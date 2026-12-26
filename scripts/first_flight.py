@@ -4,7 +4,7 @@
     first_flight.py https://example.com/ [more URLs]
     first_flight.py --site public https://staging.example.com
 
-Linux, standard library only. No root needed. Fails if any page's response is
+Linux with libnghttp2. No root needed. Fails if any page's response is
 bigger than --budget (default 14,480 B: ten segments of 1,448 B). Bytes are
 counted at the TCP socket, so TLS records, session tickets, HTTP/2 frames and
 response headers are all included, as they are for a browser.
@@ -18,11 +18,12 @@ page that then needs a second flight is a failure too.
 
 --site DIR requests every index.html route under DIR from the base URL.
 The served body must match the corresponding index.html.br file byte for byte.
+--staging-commit also requires a matching X-Staging header on every sample.
 The probe retries for --wait seconds to allow the deployment to propagate.
 
 Exit: 0 all good, 1 a page failed, 2 couldn't measure.
 """
-import argparse, os, re, socket, ssl, struct, subprocess, sys, time
+import argparse, ctypes, os, re, socket, ssl, struct, subprocess, sys, time
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -57,6 +58,54 @@ def request(host, path):
             + frame(1, 5, 1, headers))
 
 
+class HeaderField(ctypes.Structure):
+    _fields_ = [
+        ("name", ctypes.c_void_p),
+        ("value", ctypes.c_void_p),
+        ("name_length", ctypes.c_size_t),
+        ("value_length", ctypes.c_size_t),
+        ("flags", ctypes.c_uint8),
+    ]
+
+
+def decode_headers(block):
+    # Use the system HTTP/2 library for HPACK, including Huffman strings.
+    library = ctypes.CDLL("libnghttp2.so.14")
+    library.nghttp2_hd_inflate_new.argtypes = [ctypes.POINTER(ctypes.c_void_p)]
+    library.nghttp2_hd_inflate_del.argtypes = [ctypes.c_void_p]
+    library.nghttp2_hd_inflate_del.restype = None
+    library.nghttp2_hd_inflate_hd2.argtypes = [
+        ctypes.c_void_p, ctypes.POINTER(HeaderField), ctypes.POINTER(ctypes.c_int),
+        ctypes.c_void_p, ctypes.c_size_t, ctypes.c_int,
+    ]
+    library.nghttp2_hd_inflate_hd2.restype = ctypes.c_ssize_t
+
+    inflater = ctypes.c_void_p()
+    if library.nghttp2_hd_inflate_new(ctypes.byref(inflater)) != 0:
+        die("could not initialize the HTTP/2 header decoder")
+    headers = {}
+    buffer = ctypes.create_string_buffer(block)
+    offset = 0
+    try:
+        while True:
+            field, flags = HeaderField(), ctypes.c_int()
+            consumed = library.nghttp2_hd_inflate_hd2(
+                inflater, ctypes.byref(field), ctypes.byref(flags),
+                ctypes.byref(buffer, offset), len(block) - offset, 1,
+            )
+            if consumed < 0 or (consumed == 0 and not flags.value):
+                die("could not decode the HTTP/2 response headers")
+            offset += consumed
+            if flags.value & 2:  # NGHTTP2_HD_INFLATE_EMIT
+                name = ctypes.string_at(field.name, field.name_length)
+                value = ctypes.string_at(field.value, field.value_length)
+                headers.setdefault(name, []).append(value)
+            if flags.value & 1:  # NGHTTP2_HD_INFLATE_FINAL
+                return headers
+    finally:
+        library.nghttp2_hd_inflate_del(inflater)
+
+
 def measure(url, addr, insecure=False):
     u = urlsplit(url)
     ctx = ssl.create_default_context()
@@ -86,7 +135,8 @@ def measure(url, addr, insecure=False):
     tls.write(request(u.netloc, path))
     sock.sendall(out.read())  # Finished and the request leave together
 
-    arrivals, plain, body, status, done = [], b"", b"", None, False
+    arrivals, plain, body, done = [], b"", b"", False
+    header_block, headers, header_end_stream = b"", None, False
     while not done:
         data = sock.recv(1 << 20)
         if not data:
@@ -108,8 +158,19 @@ def measure(url, addr, insecure=False):
                 die("server refused the request")
             if stream != 1:
                 continue
-            if kind == 1 and status is None:
-                status = 0x88 in payload[:4]  # HPACK's one-byte ":status: 200"
+            if kind in (1, 9) and headers is None:  # HEADERS / CONTINUATION
+                if kind == 1:
+                    header_end_stream = bool(flags & 1)
+                    if flags & 8:  # PADDED
+                        padding = payload[0]
+                        payload = payload[1:len(payload) - padding]
+                    if flags & 32:  # PRIORITY
+                        payload = payload[5:]
+                header_block += payload
+                if flags & 4:  # END_HEADERS
+                    headers = decode_headers(header_block)
+                    done = header_end_stream
+                continue
             if kind == 0:
                 pad = payload[0] + 1 if flags & 8 else 0
                 body += payload[1:size - pad + 1] if pad else payload
@@ -117,9 +178,9 @@ def measure(url, addr, insecure=False):
     # struct tcp_info: tcpi_rcv_mss is the u32 at offset 20
     mss = struct.unpack_from("I", sock.getsockopt(socket.IPPROTO_TCP, socket.TCP_INFO, 104), 20)[0]
     sock.close()
-    if not status:
+    if not headers or headers.get(b":status") != [b"200"]:
         return None
-    return arrivals, body, mss, rtt
+    return arrivals, body, mss, rtt, headers.get(b"x-staging", [])
 
 
 def netem(delay, addr):
@@ -137,6 +198,7 @@ def netem(delay, addr):
 
 def check(url, args, expected=None):
     u = urlsplit(url)
+    staging_commit = [args.staging_commit.encode()] if args.staging_commit else None
     deadline = time.monotonic() + args.wait
     while True:
         try:
@@ -148,18 +210,24 @@ def check(url, args, expected=None):
             print(f"Waiting for {url}: {error}", file=sys.stderr)
             time.sleep(5)
             continue
-        if run and (expected is None or run[1] == expected):
+        if run is None:
+            why = "didn't return 200"
+        elif staging_commit is not None and run[4] != staging_commit:
+            why = f"expected X-Staging: {args.staging_commit}, received {run[4]!r}"
+        elif expected is not None and run[1] != expected:
+            why = f"served body ({len(run[1]):,} B) differs from the built file ({len(expected):,} B)"
+        else:
             break
-        if expected is None:
-            die(f"{url} didn't return 200")
-        if time.monotonic() > deadline:
-            why = f"served body ({len(run[1]):,} B) isn't the built file ({len(expected):,} B)" if run else "didn't return 200"
+        if (expected is None and staging_commit is None) or time.monotonic() >= deadline:
             print(f"FAIL  {url}\n    {why}")
             return False
         time.sleep(2)
     runs = [run] + [measure(url, addr, args.insecure) for _ in range(args.runs - 1)]
     if None in runs:
         die(f"{url} stopped returning 200 partway through")
+    if staging_commit is not None and any(result[4] != staging_commit for result in runs):
+        print(f"FAIL  {url}: X-Staging did not match {args.staging_commit} on every sample")
+        return False
     if expected is not None and any(result[1] != expected for result in runs):
         print(f"FAIL  {url}: served body changed during measurement")
         return False
@@ -188,6 +256,7 @@ def main():
     p.add_argument("urls", nargs="+", metavar="URL")
     p.add_argument("--budget", type=int, default=14480, metavar="BYTES")
     p.add_argument("--site", type=Path, metavar="DIR", help="check every index.html under DIR")
+    p.add_argument("--staging-commit", metavar="SHA", help="require this X-Staging value")
     p.add_argument("--wait", type=float, default=60, metavar="SECONDS")
     p.add_argument("--runs", type=int, default=5)
     p.add_argument("--delay", type=int, default=0, metavar="MS", help="add delay with tc (root)")
