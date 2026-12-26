@@ -44,7 +44,7 @@ projects:
         Self-hosted static site shipped as an immutable FROM scratch container
         image, deployed by registry pull with image-tag rollbacks.
       - >-
-        Enforce a hard per-page budget in CI (under 14.5 KB brotli, home under
+        Enforce a hard per-page budget in CI (under 13.2 KB brotli, home under
         10 KB) so every page fits within the initial TCP congestion window, with
         per-page font subsetting, hash-based CSP, and link and HTML validation
         as gates.

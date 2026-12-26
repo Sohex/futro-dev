@@ -39,6 +39,9 @@ jobs:
   publish:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: build
+    concurrency:
+      group: futro-dev-publish
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -50,12 +53,32 @@ jobs:
           name: site
           path: public
 
+      - name: Deploy staging
+        id: staging
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy --env staging
+
+      - name: Verify staging HTTP/2 response sizes
+        timeout-minutes: 10
+        run: python3 scripts/first_flight.py --site public --budget 14480 --wait 180 https://staging.futro.dev
+
+      - name: Tear down staging
+        if: ${{ always() && steps.staging.outcome != 'skipped' && steps.staging.outcome != '' }}
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: delete --env staging --name futro-dev-staging --force
+
       - name: Deploy site to Cloudflare Workers Static Assets
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: deploy
+          command: deploy --env=""
 
       - name: Deploy www redirect Worker
         uses: cloudflare/wrangler-action@v4

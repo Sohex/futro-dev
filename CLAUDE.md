@@ -21,7 +21,7 @@ Verification = `build.sh` then `check.sh`. Build order matters: typst writes the
 ## Hard constraints
 
 - **Toolchain ethos: pinned single binaries only.** No npm, no JVM, no CSS frameworks anywhere in the build path. Versions are pinned in `versions.env`. Do not introduce package-manager dependencies.
-- **Page weight CI gate:** each page ≤ 14500 bytes brotli-served (page HTML + all shared CSS/JS/fonts), so every page fits in the initial TCP congestion window (IW10); home page held tighter at 10 KiB. Enforced by `scripts/check-page-weight.sh`.
+- **Page weight CI gate:** each page ≤ 13,200 bytes brotli-served (page HTML + all shared CSS/JS/fonts), so every page fits in the initial TCP congestion window (IW10); home page held tighter at 10 KiB. Enforced by `scripts/check-page-weight.sh`.
 - **JavaScript:** the dark-mode toggle (`assets/js/theme.js`) runs site-wide. The live ed post also embeds its own runtime and `assets/ed.wasm`. Rebuild that binary from `tools/ed/` with `./scripts/build-ed.sh` when changing the editor. Run `python3 scripts/build-ed-timing.py` before building after changes to the transcript or WASM. The timing script uses Node to replay ed and refreshes `data/ed_timing.json`. Preview the draft through all build steps with `HUGO_BUILDDRAFTS=true ./scripts/build.sh`.
 - **Strict builds:** `refLinksErrorLevel = "ERROR"` + `--panicOnWarning` — broken internal refs or any Hugo warning fails the build.
 - Lighthouse 100 across all four mobile categories is the development bar (checked manually, deliberately not CI-gated).
@@ -38,7 +38,9 @@ Verification = `build.sh` then `check.sh`. Build order matters: typst writes the
 
 GitHub Actions builds with the pinned toolchain (`versions.env`), sets up the `fonttools`/`brotli` venv (`FONT_PYTHON`), runs `build.sh` and `check.sh`, and uploads `public/` as an artifact.
 
-On `push` to `main`, the `publish` job downloads `public/` (including `*.br` siblings) and deploys via `cloudflare/wrangler-action@v4` using two configs:
+On `push` to `main`, the serialized `publish` job downloads `public/` (including `*.br` siblings) and deploys it to the staging Worker at `staging.futro.dev`. Staging sends `X-Robots-Tag: noindex` and needs public HTTPS access for the probe. `scripts/first_flight.py` checks each generated `index.html` route over HTTP/2, verifies that the Brotli body matches the artifact, and caps the response at 14,480 B including protocol overhead measured at the TCP socket. The job attempts staging teardown after a deploy attempt and publishes the same artifact to production only if staging verification and teardown succeed.
+
+Deployments use `cloudflare/wrangler-action@v4` and two configs:
 - `wrangler.jsonc` + `cloudflare/precompressed-br.js` — Workers Static Assets for `futro.dev` (`workers_dev: false`, `not_found_handling: "404-page"`). Serves quality-11 `*.br` siblings with `encodeBody: "manual"` when clients accept `br` and fails through to Cloudflare's dynamic edge q4 otherwise. `/resume.pdf` and `/favicon.svg` bypass the Worker via `run_worker_first`.
 - `wrangler.www.jsonc` + `cloudflare/www-redirect.js` — tiny edge-only redirect Worker for `www.futro.dev` → `https://futro.dev` (301, preserves path/query; no client JS).
 

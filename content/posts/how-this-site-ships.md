@@ -23,8 +23,9 @@ within the initial TCP congestion window of the originating request.
 When a client connects to a server, the server is permitted to send back some
 data before receiving acknowledgement from the client side. Specifically, per
 [RFC 6928], this window is generally set at 10 segments totalling a maximum of
-14600 B, which 14.5 KB is conveniently just shy of (you can stop keeping it in
-mind now).
+14,600 B, which 14.5 KB is conveniently just shy of (you can stop keeping it in
+mind now). To account for the overhead from the actual connection and headers
+the compressed page size is capped at 13,200 B.
 
 > Great, but what does that mean for me?
 
@@ -108,6 +109,11 @@ worker that exists just to serve my precompressed at q11 pages. Now we're back t
 for the homepage (at time of writing) and all is well.
  
 Still no tracking and analytics other than page hits, still overly optimized and compact.
+
+**Edit 12/26/26:** Having now added a page that actually gets close to the on-the-wire
+size cap I decided more robust verification was warranted. CI now builds and pushes to 
+a staging subdomain, verifies the exact transfer byte count, then tears that down, and
+pushes to the root domain.
 
 
 

@@ -59,7 +59,12 @@ function addCacheControlDirective(headers, directive) {
 
 export default {
   async fetch(request, env) {
-    const originResp = await env.ASSETS.fetch(request);
+    const url = new URL(request.url);
+    let originResp = await env.ASSETS.fetch(request);
+    if (url.hostname === "staging.futro.dev") {
+      originResp = new Response(originResp.body, originResp);
+      originResp.headers.set("X-Robots-Tag", "noindex");
+    }
 
     if (request.method !== "GET" && request.method !== "HEAD") return originResp;
     if (originResp.status !== 200 || originResp.headers.has("Content-Encoding")) {
@@ -67,7 +72,6 @@ export default {
     }
     if (!acceptsBrotli(request.headers.get("Accept-Encoding"))) return originResp;
 
-    const url = new URL(request.url);
     const brPath = brCandidate(url.pathname);
     if (!brPath) return originResp;
 

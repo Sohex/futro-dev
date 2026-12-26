@@ -13,7 +13,7 @@ small showcase of how I like to ship software:
   by Typst.
 - **Verify**: a pinned single-binary toolchain in CI (GitHub Actions) — link checking, HTML
   validation, a per-page hash-based Content-Security-Policy, and a hard
-  page-weight budget (14.5 KB brotli per page, so each fits in one TCP
+  page-weight budget (14.5 KB brotli per page including overhead, so each fits in one TCP
   congestion window).
 - **Ship**: deployed to Cloudflare Worker Static Assets.
 
