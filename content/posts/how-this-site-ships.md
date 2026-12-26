@@ -55,12 +55,12 @@ Prior to the addition of this table the breakdown for this post looked like this
 > That's great, but how is the sausage made?
 
 The pages are built by [Hugo] with a hand-written theme (I assume someone has
-given Opus hands at some point). There's no CSS framework, and no JavaScript
-except the dark-mode toggle in the header. The body font is a custom [Iosevka]
-build, then subset per page down to the exact glyphs that page uses and inlined
-as a base64 `@font-face`, so there's never a separate font request. The
-[resume](/resume/) page and its [PDF](/resume.pdf) are rendered from the same
-YAML file to maintain a single source of truth. The PDF is built by [Typst].
+given Opus hands at some point). There's no CSS framework, and no (site-wide)\*\*
+JavaScript except the dark-mode toggle in the header. The body font is a
+custom [Iosevka] build, then subset per page down to the exact glyphs that
+page uses and inlined as a base64 `@font-face`, so there's never a separate
+font request. The [resume](/resume/) page and its [PDF](/resume.pdf) are rendered
+from the same YAML file to maintain a single source of truth. The PDF is built by [Typst].
 
 **Superseded (Dec 2026):**
 > A CI run for the repository is triggered by a push to [Forgejo] or by a merge to
@@ -114,6 +114,10 @@ Still no tracking and analytics other than page hits, still overly optimized and
 size cap I decided more robust verification was warranted. CI now builds and pushes to 
 a staging subdomain, verifies the exact transfer byte count, then tears that down, and
 pushes to the root domain.
+
+__**__ Some pages use JavaScript for their core functionality, which I consider a separate
+matter. I won't keep an exhaustive list of such pages here, but the first one is a delightful
+introduction to the majesty of [ed](/posts/ed-is-the-standard-web-framework/).
 
 
 
