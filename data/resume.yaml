@@ -11,10 +11,10 @@ links:
 summary: >-
   DevOps and platform engineer specializing in resilient, secure, cloud-native
   infrastructure for mission-critical systems. Across professional roles and,
-  more recently, self-directed work, I design the automation and architecture
-  that let teams ship safely and often. Recent work includes production-grade
-  systems software in Rust and a fully self-hosted, observable deployment
-  pipeline. Depth across the Kubernetes ecosystem, IaC, CI/CD, and cloud and
+  more recently, self-directed work, I design the automation, architecture,
+  and verification to ship with confidence. Recent work focuses on architecting
+  and developing constraints and environments for reliable agentic pipelines.
+  Depth across the Kubernetes ecosystem, IaC, CI/CD, and cloud and
   hybrid infrastructure.
 expertise:
   - group: Languages
@@ -24,46 +24,40 @@ expertise:
   - group: Orchestration & IaC
     items: [Kubernetes, Helm, Terraform, Ansible, Vault, CI/CD, GitOps]
   - group: Architecture & Practices
-    items: [Cloud-Native Architecture, High-Availability & DR, Observability, DevSecOps, Test Automation]
+    items: [Cloud-Native, High-Availability & DR, Observability, DevSecOps, Test Automation]
 projects:
   - name: musefs
     url: https://github.com/Sohex/musefs
     bullets:
       - >-
-        Built a read-only FUSE filesystem (multi-crate Rust workspace, ~1,000 tests) that serves a re-tagged view of a music library by synthesizing metadata on the fly over positioned reads of immutable backing files, with SQlite as the tag store.
+        Built a read-only FUSE filesystem in Rust that serves a re-tagged view of a music library without altering the underlying files.
       - >-
-        Designed the project's CI platform: a 15-job GitHub Actions matrix spanning Linux, macos, and FreeBSD, with AddressSanitizer/ThreadSanitizer runs, enforced coverage, coverage-guided fuzzing (9 libFuzzer targets), and a per-PR mutation-testing gate that verifies new tests detect injected faults.
+        Developed verification against independent external oracles, cross-validation between subsystems, and falsifiable tests, alongside CI integration tests against live external Python projects.
       - >-
-        Automated release engineering end to end: cross-compiled static musl and glibc-compatible binaries for x86_64/aarch64 via cargo-zigbuild, smoke-tested every artifact on glibc and Alpine hosts, and published container images and crates.io releases from a single tag push.
+        Designed a GitHub Actions CI system covering multiple operating systems, incorporating persistent-corpus fuzzing, proptests, and dynamically sharded mutation testing.
       - >-
-        Maintained Python integrations (beets, MusicBrainz Picard, Lidarr) against a versioned SQLite contract, validated in CI by cross-language round-trip tests and a containerized end-to-end test against a live Lidarr instance.
-  - name: futro.dev
-    url: https://github.com/Sohex/futro-dev
+        Developed mechanical safeguards against verification drift, validating guarantees against tests, preventing mutation anchor staleness and rot, and testing the CI infrastructure itself.
+      - >-
+        Automated releases end to end with cross-compiled static binaries and containers for multiple architectures, including smoke testing, published to GitHub and other platforms utilizing OIDC.
+  - name: Other Projects
     bullets:
       - >-
-        Self-hosted static site shipped as an immutable FROM scratch container
-        image, deployed by registry pull with image-tag rollbacks.
+        Structured workflows and development patterns across heterogeneous codebases, including agent sizing across cloud and local models and multi-tiered subagent orchestration.
       - >-
-        Enforce a hard per-page budget in CI (under 13.2 KB brotli, home under
-        10 KB) so every page fits within the initial TCP congestion window, with
-        per-page font subsetting, hash-based CSP, and link and HTML validation
-        as gates.
+        Developed mechanical controls to maintain strict quality standards, including measures to prevent p-hacking and post hoc gate changes.
       - >-
-        Full server-side observability with zero client-side tracking: Caddy
-        logs to Vector to VictoriaMetrics, a Perses dashboard, and vmalert and
-        ntfy alerting.
+        Orchestrated resource constraints between multiple agents, including GPU shares, via Slurm and NVIDIA MPS.
+      - >-
+        Integrated multiple disparate legacy codebases related to climate and planetary modelling, driven by invariants, contracts, and oracle verification, maintaining that methodology for novel implementations.
+      - >-
+        Developed a personal site with CI including live validation against a staging domain and immutable artifact promotion.
 experience:
   - role: "Career Break: Family Caregiving"
     start: October 2020
-    end: Present
+    end: December 2026
     bullets:
       - >-
-        Stepped away from full-time work as primary caregiver for my mother
-        through her cancer treatment and passing, and have since cared for my
-        grandmother with Alzheimer's while preparing to return to industry.
-      - >-
-        Stayed hands-on throughout via self-directed engineering and a
-        production homelab (see Projects above).
+        Stepped away from full-time work to act as primary caregiver for family.
   - role: Senior Cloud Engineer
     company: BillGO Inc.
     location: Fort Collins, CO
@@ -74,15 +68,11 @@ experience:
         Recruited to lead the company's cloud-native strategy; developed a
         comprehensive proposal and proof-of-concept for migrating monolithic
         services to a containerized EKS platform.
-      - >-
-        Authored the technical roadmap for adopting Kubernetes, including
-        detailed plans for containerization, IaC implementation with
-        Terraform, and CI/CD pipeline design.
   - role: Senior Engineer, DevOps & Site Reliability
     start: March 2018
     end: December 2019
     note: >-
-      Delivered expert-level engineering services across both full-time and
+      Delivered engineering services across both full-time and
       contract engagements, focusing on Kubernetes adoption, immutable
       infrastructure, and SRE principles.
     engagements:
@@ -100,15 +90,15 @@ experience:
             Developed and scaled Kubernetes CD solutions using Jenkins and
             Helm, enabling developer teams to deploy services independently
             and reliably.
-          - >-
-            Mentored junior engineers in cloud-native best practices,
-            accelerating their professional development and improving
-            team-wide consistency.
       - company: PromonTech LLC
         role: Site Reliability & DevOps Engineer (Full-Time Employee)
         location: Denver, CO
         when: Sep 2018 – Jul 2019
         bullets:
+          - >-
+            Reduced build and test wait times by up to 90% by architecting and
+            implementing an autoscaling Jenkins deployment sensitive to both
+            queue depth and instance congestion.
           - >-
             Promoted from SRE to DevOps Engineer in recognition of key
             contributions to the company's platform strategy and technical
@@ -118,13 +108,9 @@ experience:
             a Kubernetes-based platform to demonstrate significant
             improvements in deployment speed and resilience.
           - >-
-            Eliminated risk of error by automating the previously manual
+            Mitigated risk of error by automating the previously manual
             process used for schema migrations of the central CQRS eventstore
             and the regeneration of projected tables.
-          - >-
-            Reduced build and test wait times by up to 90% by architecting and
-            implementing an autoscaling Jenkins deployment sensitive to both
-            queue depth and instance congestion.
   - role: Linux System Administrator and Migration Specialist
     company: InMotion Hosting
     location: Denver, CO
