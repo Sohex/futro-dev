@@ -1,7 +1,10 @@
 <!doctype html>
 <html lang="en"{{ if .Params.systemFont }} data-system-font{{ end }}{{ if .Params.wasm }} data-wasm{{ end }}>
-{{- $_ := .WordCount -}}{{/* render content now so code-block hooks set hasCode before <head> */}}
-{{ partial "head.html" . }}
+{{- $_ := .WordCount -}}{{/* render content now so render hooks set CSS flags before <head> */}}
+<head>
+  {{ partial "head.html" . }}
+  {{ block "page-css" . }}{{ end }}
+</head>
 <body>
   {{ partial "header.html" . }}
   <main>

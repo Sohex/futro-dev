@@ -1,3 +1,5 @@
+{{ define "page-css" }}{{ partial "inline-css.html" (slice "scss/home.scss" "scss/item-list.scss") }}{{ end }}
+
 {{ define "main" }}
 {{ $maskLight := os.ReadFile "assets/headshot-mask-120-light.webp" | base64Encode }}
 {{ $maskDark := os.ReadFile "assets/headshot-mask-120-dark.webp" | base64Encode }}

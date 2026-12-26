@@ -1,4 +1,3 @@
-<head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   {{/* the site has its own dark theme; Dark Reader recolouring breaks the page background and headshot */}}
@@ -20,11 +19,12 @@
       if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
     })();
   </script>
-  {{ $css := resources.Get "scss/main.scss" | css.Sass (dict "targetPath" "css/main.css") | minify }}
-  <style>{{ $css.Content | safeCSS }}</style>
+  {{ partial "inline-css.html" (slice "scss/main.scss") }}
+  {{ if .Store.Get "hasTable" }}
+  {{ partial "inline-css.html" (slice "scss/table.scss") }}
+  {{ end }}
   {{ if .Store.Get "hasCode" }}
-  {{ $chroma := resources.Get "scss/chroma.scss" | css.Sass | minify }}
-  <style>{{ $chroma.Content | safeCSS }}</style>
+  {{ partial "inline-css.html" (slice "scss/chroma.scss") }}
   {{ end }}
   {{ with site.GetPage "/posts" }}{{ with .OutputFormats.Get "rss" -}}
   <link rel="alternate" type="application/rss+xml" title="{{ site.Title }} — posts" href="{{ .Permalink }}">
@@ -39,4 +39,3 @@
     "sameAs" (apply site.Params.social "index" "." "url")
     | jsonify | safeJS }}</script>
   {{ end }}
-</head>

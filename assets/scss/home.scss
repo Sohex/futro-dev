@@ -1,0 +1,13 @@
+.intro h1 {
+  margin-top: 2.5rem;
+  font-size: 2.75rem;
+  letter-spacing: -0.015em;
+
+  &::after { content: "."; color: var(--accent); }
+}
+
+.intro p:first-of-type { font-size: 1.2rem; }
+
+@media (max-width: 600px) {
+  .intro h1 { font-size: 2.25rem; }
+}

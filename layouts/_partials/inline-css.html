@@ -1,0 +1,4 @@
+{{- range . }}
+  {{- $css := resources.Get . | css.Sass | minify }}
+  <style>{{ $css.Content | safeCSS }}</style>
+{{- end }}

@@ -1,3 +1,4 @@
+{{- .Page.Store.Set "hasTable" true -}}
 {{- /* Emit column alignment as a class, never an inline style= (CSP forbids inline styles). */ -}}
 <table>
 {{- with .THead }}
