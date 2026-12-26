@@ -126,7 +126,7 @@
       input.disabled = r.done || r.full;
       show(r);
       if (r.full) {
-        term.append('\nbuffer full, reload the page to continue\n');
+        term.append('\nBuffer full, reload the page to continue experiencing the glory of ed.\n');
         term.scrollTop = term.scrollHeight;
       }
     } catch (err) {

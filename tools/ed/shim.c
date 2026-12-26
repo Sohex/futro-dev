@@ -6,7 +6,7 @@ IMPORT(js_reset) void js_reset(void);
 IMPORT(js_exit) void js_exit(void);
 
 enum { IN, OUT, TMP, FIL };
-static char inbuf[16384], outbuf[32768], tmpbuf[65536], filebuf[32768];
+static char inbuf[16384], outbuf[65536], tmpbuf[65536], filebuf[32768];
 static struct { char *buf; int cap, len, pos; } files[] = {
 	{ inbuf, sizeof inbuf }, { outbuf, sizeof outbuf },
 	{ tmpbuf, sizeof tmpbuf }, { filebuf, sizeof filebuf },
