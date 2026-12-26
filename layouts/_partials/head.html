@@ -20,6 +20,18 @@
     })();
   </script>
   {{ partial "inline-css.html" (slice "scss/main.scss") }}
+  {{ if hugo.IsServer }}
+  {{/* The production build injects a per-page subset after Hugo has rendered the HTML. */}}
+  {{ $font := os.ReadFile "tools/font/masters/iosevka-custom-regular.ttf" | base64Encode }}
+  {{ $family := "Iosevka Custom" }}
+  {{ if .Params.systemFont }}{{ $family = "Iosevka Chrome" }}{{ end }}
+  <style>
+    @font-face { font-family: "{{ $family }}"; font-style: normal; font-weight: 400; font-display: swap; src: url("data:font/ttf;base64,{{ $font }}") format("truetype"); }
+    {{ if .Params.systemFont }}
+    .site-header, .site-footer, article > header > h1 { font-family: "Iosevka Chrome", ui-monospace, monospace; }
+    {{ end }}
+  </style>
+  {{ end }}
   {{ if .Store.Get "hasTable" }}
   {{ partial "inline-css.html" (slice "scss/table.scss") }}
   {{ end }}
