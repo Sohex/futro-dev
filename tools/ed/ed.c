@@ -1,4 +1,6 @@
-/* Unix V6 ed, adapted from https://github.com/geocar/ed-v6 for WebAssembly. */
+/* Unix V6 ed, adapted from https://github.com/geocar/ed-v6 for WebAssembly.
+ * Copyright(C) Caldera International Inc. 2001-2002. All rights reserved.
+ * See LICENSE in this directory. */
 #include <stdlib.h>
 #include <signal.h>
 #include <setjmp.h>
