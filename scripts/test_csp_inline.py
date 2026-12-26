@@ -113,6 +113,16 @@ class InjectMeta(unittest.TestCase):
         out = csp.inject_meta(self.PAGE)
         self.assertIn(ALERT1, out)
 
+    def test_wasm_opt_in(self):
+        payload = '<script type=text/plain id=ed-wasm>AGFzbQ==</script>'
+        normal = csp.inject_meta('<html lang=en>' + self.PAGE + payload)
+        enabled = csp.inject_meta('<html lang=en data-wasm>' + self.PAGE + payload)
+        self.assertIn(f"script-src {ALERT1};", normal)
+        self.assertIn(f"script-src 'wasm-unsafe-eval' {ALERT1};", enabled)
+        for page in (normal, enabled):
+            self.assertNotIn("'unsafe-eval'", page)
+            self.assertNotIn("'unsafe-inline'", page)
+
     def test_missing_charset_raises(self):
         with self.assertRaises(ValueError):
             csp.inject_meta("<head><script>alert(1)</script></head>")

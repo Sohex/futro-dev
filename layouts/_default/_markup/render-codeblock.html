@@ -1,2 +1,6 @@
+{{- if eq .Type "ed-script" -}}
+<pre class="ed-src">{{ trim .Inner "\n" }}</pre>
+{{- else -}}
 {{- .Page.Store.Set "hasCode" true -}}
 {{ highlight (trim .Inner "\n") .Type .Options }}
+{{- end -}}

@@ -4,6 +4,7 @@
 # after Hugo, against public/. Needs fonttools + brotli (the FONT_PYTHON venv). Run from repo root.
 import sys
 import glob
+import re
 import base64
 from io import BytesIO
 from fontTools.subset import Subsetter, Options
@@ -45,6 +46,8 @@ def subset_woff2(chars, master_cmap):
 def inject(path, master_cmap):
     with open(path, encoding="utf-8") as f:
         page = f.read()
+    if re.search(r"<html\b[^>]*\sdata-system-font(?=[\s=>])", page, re.I):
+        return None
     if "</head>" not in page:
         sys.exit(f"font-inline: {path} has no </head> to inject before")
     page_chars = extract_html_chars(page)
@@ -62,8 +65,15 @@ def main(public):
     master_cmap = TTFont(MASTER).getBestCmap()
     worst = 0
     found_home = False
+    count = 0
     for path in pages:
-        size, page_chars = inject(path, master_cmap)
+        result = inject(path, master_cmap)
+        if result is None:
+            found_home |= path == f"{public}/index.html"
+            print(f"  skip (system font)  {path}")
+            continue
+        size, page_chars = result
+        count += 1
         worst = max(worst, size)
         if path == f"{public}/index.html" and "◐" not in page_chars:
             sys.exit("font-inline: home page glyph set lost the ◐ toggle")
@@ -74,7 +84,7 @@ def main(public):
         sys.exit(f"font-inline: {public}/index.html not found")
     if worst >= BASELINE:
         sys.exit(f"font-inline: largest page font {worst} B >= baseline {BASELINE} B (SFNT bloat?)")
-    print(f"font-inline: inlined {len(pages)} pages, largest {worst} B (baseline {BASELINE} B)")
+    print(f"font-inline: inlined {count} pages, largest {worst} B (baseline {BASELINE} B)")
 
 
 if __name__ == "__main__":

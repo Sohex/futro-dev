@@ -1,0 +1,105 @@
+{{ define "main" }}
+<style>
+:root[data-system-font] { --fg-muted: light-dark(#6a644f, #948d7c); }
+.ed-src[hidden], .ed-stage[hidden], .ed-in[hidden], .ed-skip[hidden] { display: none; }
+.ed-doc { overflow-wrap: anywhere; }
+.ed-src, .ed-doc pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.ed-pane {
+  position: sticky;
+  top: .75rem;
+  z-index: 1;
+  background: var(--bg-alt);
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  padding: .75rem 1rem;
+  font-size: .85rem;
+  line-height: 1.5;
+  margin-bottom: 1.75rem;
+}
+.ed-pane .ed-term {
+  max-height: 9rem;
+  overflow: auto;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  font-size: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ed-skip {
+  display: block;
+  align-self: end;
+  margin: 0 0 .35rem auto;
+  padding: .2rem .45rem;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  font-size: .75rem;
+  cursor: pointer;
+  opacity: .75;
+}
+.ed-skip:hover, .ed-skip:focus-visible { opacity: 1; }
+.ed-in {
+  box-sizing: border-box;
+  width: 100%;
+  color: var(--fg);
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--rule);
+  font: inherit;
+  padding: .4rem 0 0;
+}
+.ed-in::placeholder { color: var(--fg-muted); opacity: 1; }
+.ed-in:focus { outline: none; border-top-color: var(--accent); }
+@media (min-width: 70rem) {
+  body:has(.ed-stage:not([hidden])) { max-width: 100rem; }
+  .ed-stage {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    height: clamp(20rem, 65dvh, 48rem);
+  }
+  .ed-pane {
+    grid-column: 2;
+    grid-row: 1;
+    position: static;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    margin: 0;
+  }
+  .ed-pane .ed-term { flex: 1; max-height: none; }
+  .ed-in { flex: none; }
+  .ed-doc {
+    grid-column: 1;
+    grid-row: 1;
+    overflow: auto;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 0 1rem;
+  }
+}
+</style>
+<article>
+  <header>
+    <h1>{{ .Title }}</h1>
+    {{ if not .Date.IsZero }}<time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "January 2, 2006" }}</time>{{ end }}
+    <span class="read-time">approx. {{ .ReadingTime }} min read</span>
+  </header>
+  {{ .Content }}
+  <div class="ed-stage" data-delays="{{ hugo.Data.ed_timing | jsonify }}" hidden>
+    <div class="ed-pane">
+      <button type="button" class="ed-skip" hidden>SKIP TO END</button>
+      <pre class="ed-term" tabindex="0" aria-label="ed transcript"></pre>
+      <input class="ed-in" hidden aria-label="ed command" placeholder="Your turn. Try 1,$p or /Ed/p" spellcheck="false" autocapitalize="off" autocomplete="off">
+    </div>
+    <div class="ed-doc"></div>
+  </div>
+</article>
+<script type="text/plain" id="ed-wasm">{{ os.ReadFile "assets/ed.wasm" | base64Encode | safeHTML }}</script>
+{{ $edjs := slice (resources.Get "js/ed-engine.js") (resources.Get "js/ed.js") | resources.Concat "js/ed-playback.js" | minify }}
+<script>{{ $edjs.Content | safeJS }}</script>
+{{ end }}

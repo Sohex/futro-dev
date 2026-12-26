@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en"{{ if .Params.systemFont }} data-system-font{{ end }}{{ if .Params.wasm }} data-wasm{{ end }}>
 {{- $_ := .WordCount -}}{{/* render content now so code-block hooks set hasCode before <head> */}}
 {{ partial "head.html" . }}
 <body>

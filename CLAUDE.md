@@ -22,7 +22,7 @@ Verification = `build.sh` then `check.sh`. Build order matters: typst writes the
 
 - **Toolchain ethos: pinned single binaries only.** No npm, no JVM, no CSS frameworks anywhere in the build path. Versions are pinned in `versions.env`. Do not introduce package-manager dependencies.
 - **Page weight CI gate:** each page ≤ 14500 bytes brotli-served (page HTML + all shared CSS/JS/fonts), so every page fits in the initial TCP congestion window (IW10); home page held tighter at 10 KiB. Enforced by `scripts/check-page-weight.sh`.
-- **JavaScript:** the dark-mode toggle (`assets/js/theme.js`) is the only JS on the site. Keep it that way.
+- **JavaScript:** the dark-mode toggle (`assets/js/theme.js`) runs site-wide. The live ed post also embeds its own runtime and `assets/ed.wasm`. Rebuild that binary from `tools/ed/` with `./scripts/build-ed.sh` when changing the editor. Run `python3 scripts/build-ed-timing.py` before building after changes to the transcript or WASM. The timing script uses Node to replay ed and refreshes `data/ed_timing.json`. Preview the draft through all build steps with `HUGO_BUILDDRAFTS=true ./scripts/build.sh`.
 - **Strict builds:** `refLinksErrorLevel = "ERROR"` + `--panicOnWarning` — broken internal refs or any Hugo warning fails the build.
 - Lighthouse 100 across all four mobile categories is the development bar (checked manually, deliberately not CI-gated).
 - No snap packages on this machine; for headless visual checks use Playwright's bundled browsers.

@@ -62,10 +62,11 @@ def _dedup(xs):
     return out
 
 
-def build_policy(script_hashes, style_hashes):
+def build_policy(script_hashes, style_hashes, allow_wasm=False):
+    script_sources = ["'wasm-unsafe-eval'"] + script_hashes if allow_wasm else script_hashes
     return (
         "default-src 'none'; "
-        f"script-src {' '.join(script_hashes)}; "
+        f"script-src {' '.join(script_sources)}; "
         f"style-src {' '.join(style_hashes)}; "
         "img-src 'self' data:; "
         "font-src data:; "
@@ -101,7 +102,8 @@ def find_violations(page):
 def inject_meta(page):
     """Return `page` with the CSP <meta> injected right after <meta charset…>. Raises ValueError on problems."""
     script_hashes, style_hashes = script_and_style_hashes(page)
-    policy = build_policy(script_hashes, style_hashes)
+    allow_wasm = bool(re.search(r"<html\b[^>]*\sdata-wasm(?=[\s=>])", page, re.I))
+    policy = build_policy(script_hashes, style_hashes, allow_wasm)
     if '"' in policy:
         raise ValueError(f"assembled policy contains a double quote: {policy!r}")
     meta = f'<meta http-equiv="Content-Security-Policy" content="{policy}">'
