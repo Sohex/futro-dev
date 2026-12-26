@@ -17,6 +17,12 @@ BASELINE = 6676  # bytes; the old shared subset every page used to pay. Each pag
 FACE = ('<style>@font-face{{font-family:"Iosevka Custom";font-style:normal;font-weight:400;'
         'font-display:swap;src:url(data:font/woff2;base64,{b64}) format("woff2")}}</style>')
 
+# System-font pages keep Iosevka for the site header and footer only. The separate family name
+# stops body text picking up whichever glyphs happen to be in that small subset.
+CHROME_BLOCKS = re.compile(r'<(header|footer)\s[^>]*class="?site-\1\b.*?</\1>', re.S)
+CHROME_FACE = FACE.replace('"Iosevka Custom"', '"Iosevka Chrome"') + (
+    '<style>.site-header,.site-footer{{font-family:"Iosevka Chrome",ui-monospace,monospace}}</style>')
+
 
 def subset_woff2(chars, master_cmap):
     font = TTFont(MASTER)            # reload per page: Subsetter.subset() mutates in place
@@ -46,13 +52,18 @@ def subset_woff2(chars, master_cmap):
 def inject(path, master_cmap):
     with open(path, encoding="utf-8") as f:
         page = f.read()
-    if re.search(r"<html\b[^>]*\sdata-system-font(?=[\s=>])", page, re.I):
-        return None
+    system_font = re.search(r"<html\b[^>]*\sdata-system-font(?=[\s=>])", page, re.I)
     if "</head>" not in page:
         sys.exit(f"font-inline: {path} has no </head> to inject before")
-    page_chars = extract_html_chars(page)
+    if system_font:
+        blocks = [m.group(0) for m in CHROME_BLOCKS.finditer(page)]
+        if len(blocks) != 2:
+            sys.exit(f"font-inline: {path} needs one site header and one site footer, found {len(blocks)}")
+        page_chars, face = extract_html_chars("".join(blocks)), CHROME_FACE
+    else:
+        page_chars, face = extract_html_chars(page), FACE
     woff2 = subset_woff2(page_chars, master_cmap)
-    style = FACE.format(b64=base64.b64encode(woff2).decode("ascii"))
+    style = face.format(b64=base64.b64encode(woff2).decode("ascii"))
     with open(path, "w", encoding="utf-8") as f:
         f.write(page.replace("</head>", style + "</head>", 1))
     return len(woff2), page_chars
@@ -67,12 +78,7 @@ def main(public):
     found_home = False
     count = 0
     for path in pages:
-        result = inject(path, master_cmap)
-        if result is None:
-            found_home |= path == f"{public}/index.html"
-            print(f"  skip (system font)  {path}")
-            continue
-        size, page_chars = result
+        size, page_chars = inject(path, master_cmap)
         count += 1
         worst = max(worst, size)
         if path == f"{public}/index.html" and "◐" not in page_chars:
