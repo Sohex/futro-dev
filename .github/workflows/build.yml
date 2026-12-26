@@ -70,7 +70,10 @@ jobs:
 
       - name: Verify staging HTTP/2 response sizes
         timeout-minutes: 10
-        run: python3 scripts/first_flight.py --site public --budget 14480 --wait 180 https://staging.futro.dev
+        run: |
+          # A successful deploy can briefly serve mixed asset versions across connections.
+          sleep 30
+          python3 scripts/first_flight.py --site public --budget 14480 --wait 180 https://staging.futro.dev
 
       - name: Tear down staging
         if: ${{ always() && steps.staging.outcome != 'skipped' && steps.staging.outcome != '' }}
