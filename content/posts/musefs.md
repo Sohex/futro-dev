@@ -19,7 +19,7 @@ So the obvious solutions are out. Let's then turn to what solutions the software
 
 In that case, what's left? There have been a few projects over the years in this space. The one that originally planted the seed in my head years ago was [beetFs](https://github.com/jbaiter/beetfs), which tries to solve this with a FUSE filesystem in Python. Unfortunately it doesn't scale to large libraries and it doesn't handle all the weirdness that actually exists in audio files in the real world.
 
-There's also [freezetag](https://github.com/x1ppy/freezetag), which works by letting you save a little metadata file that essentially preserves the state of the original file so you can revert back to that. It supports a read-only FUSE mount of your *original files*, which is definitely the less complicated inverse to musefs, but it only supports FLAC and MP3. More concerning to me is the failure mode: a problem with freezetag means I don't have my original files. This project takes the opposite approach, with musefs your original files are always available, completely untouched.
+There's also [freezetag](https://github.com/x1ppy/freezetag), which works by letting you save a little metadata file that preserves the state of the original file so you can revert back to that after making changes to it. It supports a read-only FUSE mount of your *original files*, which is definitely the less complicated inverse to musefs, but it only supports FLAC and MP3. More concerning to me is the failure mode: a problem with freezetag means I don't have my original files. This project takes the opposite approach, with musefs your original files are always available, completely untouched.
 
 Given that nothing solved this to a degree that I was happy with, I departed down the rabbit hole of doing it myself. To start then, what are the invariants and the must-haves here?
 
@@ -113,7 +113,9 @@ That keeps the runtime resource usage low while ensuring that every consumer get
  +-------------------------------+
 ```
 
-If you only take one thing away from that diagram, let it be this: Ogg just has to be different about everything. Which leads us to the real problem: no two music formats are alike and they all choose to handle things rather differently.
+If you only take one thing away from that diagram, let it be this: Ogg just has to be different about everything.
+
+Which leads us to the real problem. No two music formats are alike and they all choose to handle things rather differently.
 
 ## The Cursed Children
 
@@ -129,7 +131,7 @@ I won't get too into the weeds here, [the project documentation](https://sohex.g
 
 - **WAV:** Also moderately cursed. This is the same camp as the problems with MP3 (both use ID3 tags and such), there's just more cruft to deal with and considerations like the fact that it has a big-endian twin.
 
-- **Ogg:** Profoundly cursed (in this use case). Ogg is actually a great container format, the problem with that is that it makes it inherently hostile to everything that musefs wants to do. Features that are normally great become highly problematic: every page is sequenced and checksummed, so change the metadata at the front and everything breaks; art is stored as base64 text, so you can't naively stream it. Which means that handling it required thinking about horrors like *math*. Thankfully math acts as curse repellent because they too fear it. The per-page checksums can be handled because of the particular implementation of CRC Ogg uses, and the art can be handled with padding to get clean boundaries for streaming.
+- **Ogg:** Profoundly cursed (in this use case). Ogg is actually a great container format. The problem is, that makes it inherently hostile to everything that musefs wants to do. Features that are normally great become highly problematic: every page is sequenced and checksummed, so change the metadata at the front and everything breaks; art is stored as base64 text, so you can't naively stream it. Which means handling it required thinking about horrors like *math*. Thankfully math acts as curse repellent because they too fear it. The per-page checksums can be handled because of the particular implementation of CRC Ogg uses, and the art can be handled with padding to get clean boundaries for streaming.
 
 ## What does it mean to like, be, man?
 
@@ -137,7 +139,7 @@ Typically the interface between a music player and a filesystem is straightforwa
 
 Let me illustrate the problem this way: say you're a surgeon and you're very good at what you do, but also a deeply literal person. You start your day with a list of operations and the patients receiving them, and you go around to each, marking where you'll be operating with a marker. Then when it's time to operate, you just follow your earlier markings. This works great right up until the day that someone swapped two patients on your roster and now little Jimmy is down a kidney and little Johnny has too many. That's a problem.
 
-This is the other big source of complexity in musefs: ensuring that we actually know that the file we're splicing the audio from is the one we have the correct offsets for. The machinery here has several moving parts, but essentially we do a lot of tracking of timestamps (ctime, mtime), file size, and inodes. That way if anything ever doesn't line up, we can safely error rather than serving you little Jimmy's kidney. There's also some checksumming stuff to handle cases where you're rearranging the backing files on disk, to keep all the tags you've set in the musefs DB appropriately associated, and that comes in different levels to assuage differing levels of paranoia.
+This is the other big source of complexity in musefs: ensuring that we actually know that the file we're splicing the audio from is the one we have the correct offsets for. The machinery here has several moving parts, but in summary we do a lot of tracking of timestamps (ctime, mtime), file size, and inodes. That way if anything ever doesn't line up, we can safely error rather than serving you little Jimmy's kidney. There's also some checksumming stuff to handle cases where you're rearranging the backing files on disk, to keep all the tags you've set in the musefs DB appropriately associated, and that comes in different levels to assuage differing levels of paranoia.
 
 ## Actually Using the Thing
 
@@ -171,4 +173,4 @@ This project is just one small part of the broader environment when it comes to 
 
 ## State of the Project
 
-I'm posting this having just released v2.0.0. I've been putting it through the wringer looking for edge cases around different backing filesystems, different use cases, the weird stuff that shows up in actual libraries, and all the failure modes I can think of. I'm confident in saying this is the best release to date and I hope that it continues to prove as useful to everyone else as it has for me!
+I'm posting this having just released v2.0.0. I've been putting it through the wringer looking for edge cases around different backing filesystems, different use cases, the weird stuff that shows up in actual libraries, and all the failure modes I can think of. I hope you'll check it out if it sounds like it'd be useful to you and please do let me know if you run into any issues, be those bugs or just bad ergonomics.
