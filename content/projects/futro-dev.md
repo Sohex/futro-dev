@@ -17,5 +17,5 @@ small showcase of how I like to ship software:
   congestion window).
 - **Ship**: deployed to Cloudflare Worker Static Assets.
 
-Source: [github.com/Sohex/futro-dev](https://github.com/Sohex/futro-dev) —
-write-up in [How this site ships](/posts/how-this-site-ships/).
+Source: [github.com/Sohex/futro-dev](https://github.com/Sohex/futro-dev)\
+Post: [How this site ships](/posts/how-this-site-ships/)
