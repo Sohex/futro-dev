@@ -7,7 +7,7 @@ description: "I'm trapped in a nightmare of music formats and I can't get out."
 
 You ever have a bunch of music you want to tag, but you need to keep the original files untouched and you don't want to make copies? Well I sure have. (There are dozens of us, dozens!) That's why I built [musefs](https://github.com/Sohex/musefs).
 
-This has been a \~problem for me for well over a decade at this point since I'm perpetually storage poor - Parkinson's Law of Data in motion. Say you have some music, whether that's a fresh CD/vinyl rip, a native digital release, whatever, and you want to keep this copy intact for archival purposes (like for incremental backups). You also want to be able to easily search/make playlists with it by tag, but a raw rip doesn't have the tags and on most digital releases they're far from comprehensive. What are the options then?
+This has been a problem for me for well over a decade at this point since I'm perpetually storage poor - Parkinson's Law of Data in motion. Say you have some music, whether that's a fresh CD/vinyl rip, a native digital release, whatever, and you want to keep this copy intact for archival purposes (like for incremental backups). You also want to be able to easily search/make playlists with it by tag, but a raw rip doesn't have the tags and on most digital releases they're far from comprehensive. What are the options then?
 
 The obvious one is just copy the file and tag the copy, ezpz. That works great, until you have thousands of albums (and if you're the kind of person for whom this is a concern they're probably large FLACs), at which point that's decidedly nontrivial in storage usage.
 
@@ -35,7 +35,7 @@ With that framing, the scope of the project narrowed down considerably. I didn't
 With our constraints in hand we can actually figure out what this thing should look like. What I came up with is this:
 
 ```diagram
- beets, Picard, Lidarr            ~/Music
+ beets, Picard, Lidarr             Music
            |                         |
            | tags, art               | audio bytes
            v                         | (read-only)
@@ -51,7 +51,7 @@ With our constraints in hand we can actually figure out what this thing should l
     +----------------------------------------+
                         |
                         v
-                   ~/mnt/music
+                    /mnt/music
           Album Artist/Album/Title.flac
 ```
 
@@ -117,7 +117,7 @@ If you only take one thing away from that diagram, let it be this: Ogg just has 
 
 ## The Cursed Children
 
-This project currently supports \~5 audio formats: FLAC, MP3, M4A, Ogg, and WAV. I say \~5 because FLAC-in-Ogg is a *thing* and it is supported, but we're not going to talk about it here.
+This project currently supports basically five audio formats: FLAC, MP3, M4A, Ogg, and WAV. I say basically five because FLAC-in-Ogg is a *thing* and it is supported, but we're not going to talk about it here.
 
 I won't get too into the weeds here, [the project documentation](https://sohex.github.io/musefs/formats/overview.html) has pages laying out all the nonsense if you're curious, but high level it breaks down like this:
 
@@ -125,11 +125,11 @@ I won't get too into the weeds here, [the project documentation](https://sohex.g
 
 - **MP3:** Lightly cursed, but only because it's barely a music format. MP3 is very loose, it's essentially a collection of audio frames that people have spent years bolting whatever they want onto. Handled naively it's one of the worst formats to work with, but as long as you're aware of what you're getting into it's not *that* bad.
 
-- **M4A:** Moderately cursed. This is a different flavor because it's internally consistent, there are just a lot of moving parts. Its problems are largely due to lineage: things in QuickTime that got carried forward, some of which iTunes handles very differently. A notable example of this is that older text data from QuickTime can be written in Mac OS Roman. Now about 99.99% of you reading this just asked "what the hell is Mac OS Roman?" To the rest of you, I'm so sorry that you already know. It's an old text encoding format that's similar to ASCII, but not quite. If you've ever seen an album say "BeyoncŽ" instead of "Beyoncé", this is why.
+- **M4A:** Moderately cursed. This is a different flavor because it's internally consistent, there are just a lot of moving parts. Its problems are largely due to lineage: things in QuickTime that got carried forward, some of which iTunes handles very differently. A notable example of this is that older text data from QuickTime can be written in Mac OS Roman. Now most of you reading this just asked "what the hell is Mac OS Roman?" To the rest of you, I'm so sorry that you already know. It's an old text encoding format that's similar to ASCII, but not quite. If you've ever seen an album say "BeyoncŽ" instead of "Beyoncé", this is why.
 
-- **WAV:** Also moderately cursed. This is basically the same camp as the problems with MP3 (both use ID3 tags and such), there's just more cruft to deal with and considerations like the fact that it has a big-endian twin in RIFX.
+- **WAV:** Also moderately cursed. This is the same camp as the problems with MP3 (both use ID3 tags and such), there's just more cruft to deal with and considerations like the fact that it has a big-endian twin.
 
-- **Ogg:** Profoundly cursed (in this use case). Ogg is actually a great container format, the problem with that is that it makes it inherently hostile to basically everything that musefs wants to do. Features that are normally great become highly problematic: every page is sequenced and checksummed -> change the metadata at the front and everything breaks, art stored as base64 text -> can't naively stream it. Which means that handling it required thinking about horrors like *math*. Thankfully math acts as curse repellent because they too fear it. The per-page checksums can be handled because of the particular implementation of CRC Ogg uses, and the art can be handled with padding to get clean boundaries for streaming.
+- **Ogg:** Profoundly cursed (in this use case). Ogg is actually a great container format, the problem with that is that it makes it inherently hostile to everything that musefs wants to do. Features that are normally great become highly problematic: every page is sequenced and checksummed, so change the metadata at the front and everything breaks, art stored as base64 text, so you can't naively stream it. Which means that handling it required thinking about horrors like *math*. Thankfully math acts as curse repellent because they too fear it. The per-page checksums can be handled because of the particular implementation of CRC Ogg uses, and the art can be handled with padding to get clean boundaries for streaming.
 
 ## What does it mean to like, be, man?
 
@@ -143,13 +143,13 @@ This is the other big source of complexity in musefs: ensuring that we actually 
 
 Runtime is when the scaling concerns I brought up earlier really kick in. This has several facets: ingesting large libraries, responsive playback, serving multiple readers simultaneously, and so on. There's no magic bullet here that musefs relies on, but rather a lot of smaller, carefully chosen implementation details to keep everything performant. Most of them come from looking for the laziest options and avoiding having to do work in the first place. Some examples:
 
-- **Ingestion:** Naively this would be reading the full file and writing the results to the DB. On a test library of 1,000 FLACs that took \~6 minutes. Instead we just read what we actually need to find the audio (which varies because not all formats keep metadata at the front and some put it at both ends, cursed, cursed I tell you) and probe the audio files using parallel readers. Then those results are batched and sent to a single writer to commit. That approach brought the scan time on the test library down to 15 seconds.
+- **Ingestion:** Naively this would be reading the full file and writing the results to the DB. On a test library of 1,000 FLACs that took about 6 minutes. Instead we just read what we actually need to find the audio (which varies because not all formats keep metadata at the front and some put it at both ends, cursed, cursed I tell you) and probe the audio files using parallel readers. Then those results are batched and sent to a single writer to commit. That approach brought the scan time on the test library down to under 20 seconds.
 
-- **Playback:** FUSE likes to ask for small chunks of data, up to 256 KiB at a time, which is fine on a local drive, but in a lot of cases music is being served via NFS, so musefs notices sequential reads and fetches progressively bigger pieces ahead of time. On a test NFS mount with 200 ms of latency, that brought the throughput from 1.2 MB/s to 7.4 MB/s.
+- **Playback:** FUSE likes to ask for small chunks of data at a time, which is fine on a local drive, but in a lot of cases music is being served via NFS, so musefs notices sequential reads and fetches progressively bigger pieces ahead of time. On a test NFS mount with 200 ms of latency, that brought the throughput from 1.2 MB/s to 7.4 MB/s.
 
 - **Multiple Readers:** A lot of media servers do background crawls even while you're playing something. So we try to prioritize the playback while also giving turns to the crawler so it can still make progress. I've been meaning to read up more on queueing theory, and this is something I'll be taking another pass at when I do.
 
-- **Retagging:** musefs mounts are materialized in a file tree based on the template you provide at mount time (e.g. `$albumartist/$album/$title`) and that lets you organize the view on the mount point however you want. A DJ could for example organize everything by BPM. But what happens when you change one of those tags? The naive approach would be to rebuild the whole tree, but that's slow, especially as libraries scale up and when you have multiple tag writes landing. So instead we figure out what part of the tree is changing and then only rebuild those parts. At 20,000 tracks that dropped refresh times from 173 ms to 1 ms, and it no longer scales with library size.
+- **Retagging:** musefs mounts are materialized in a file tree based on the template you provide at mount time and that lets you organize the view on the mount point however you want (e.g. albumartist/album/title). A DJ could for example organize everything by BPM. But what happens when you change one of those tags? The naive approach would be to rebuild the whole tree, but that's slow, especially as libraries scale up and when you have multiple tag writes landing. So instead we figure out what part of the tree is changing and then only rebuild those parts. At 20,000 tracks that dropped refresh times from 173 ms to 1 ms, and it no longer scales with library size.
 
 ## So Many Moving Parts
 
