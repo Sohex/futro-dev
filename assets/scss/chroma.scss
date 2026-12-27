@@ -22,3 +22,12 @@
     color: var(--accent);
   }
 }
+
+// ASCII diagrams. Iosevka Custom is quasi-proportional, so columns only line
+// up in a true monospace.
+code.language-diagram {
+  display: block;
+  font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
+  font-size: 0.78em;
+  line-height: 1.25;
+}

@@ -34,7 +34,7 @@ With that framing, the scope of the project narrowed down considerably. I didn't
 
 With our constraints in hand we can actually figure out what this thing should look like. What I came up with is this:
 
-```text
+```diagram
  beets, Picard, Lidarr            ~/Music
            |                         |
            | tags, art               | audio bytes
@@ -59,7 +59,7 @@ Using a SQLite DB as the source of truth for tags makes it easy for external tag
 
 Under the hood what musefs does is decompose each format into its constituent elements. It divides files into their metadata (distinguishing tags and art) and their actual audio. The metadata is split as well because art blobs are comparatively large relative to everything else, so rather than keep them in memory it's preferable to stream them as needed. When a reader accesses a file on the virtual filesystem, this is what it's actually seeing:
 
-```text
+```diagram
         |<---------- one read() --------->|
         |                                 |
  +-------------+-------------+--------------------+
@@ -73,7 +73,7 @@ Under the hood what musefs does is decompose each format into its constituent el
 
 That keeps the runtime resource usage low while ensuring that every consumer gets the same view of the files and that they can access them like they would any normal music file on disk. Internally the breakdown is a little more complex:
 
-```text
+```diagram
  ResolvedFile
  +-------------------------------+
  | track_id:        i64          |
