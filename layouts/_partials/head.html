@@ -44,6 +44,9 @@
   {{ if .Store.Get "hasCode" }}
   {{ partial "inline-css.html" (slice "scss/chroma.scss") }}
   {{ end }}
+  {{ if .Store.Get "hasDiagram" }}
+  {{ partial "inline-css.html" (slice "scss/diagram.scss") }}
+  {{ end }}
   {{ with site.GetPage "/posts" }}{{ with .OutputFormats.Get "rss" -}}
   <link rel="alternate" type="application/rss+xml" title="{{ site.Title }} — posts" href="{{ .Permalink }}">
   {{- end }}{{ end }}

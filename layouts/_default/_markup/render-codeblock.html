@@ -1,6 +1,9 @@
 {{- if eq .Type "ed-script" -}}
 <pre class="ed-src">{{ trim .Inner "\n" }}</pre>
 {{- else -}}
-{{- .Page.Store.Set "hasCode" true -}}
-{{ highlight (trim .Inner "\n") .Type .Options }}
+{{- $html := highlight (trim .Inner "\n") .Type .Options -}}
+{{- if eq .Type "diagram" }}{{ .Page.Store.Set "hasDiagram" true }}{{ end -}}
+{{- /* Only token spans use the palette; line and cl spans are just wrappers. */ -}}
+{{- if findRE `<span class="` (replaceRE `<span class="(line( hl)?|cl)">` "" $html) 1 }}{{ .Page.Store.Set "hasCode" true }}{{ end -}}
+{{ $html }}
 {{- end -}}
