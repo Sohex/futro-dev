@@ -49,7 +49,7 @@ With our constraints in hand we can actually figure out what this thing should l
     |                 musefs                 |
     |     new metadata + original audio      |
     +----------------------------------------+
-                        |
+                        | (read-only)
                         v
                     /mnt/music
           Album Artist/Album/Title.flac
@@ -173,4 +173,4 @@ This project is just one small part of the broader environment when it comes to 
 
 ## State of the Project
 
-I'm posting this having just released v2.0.0. I've been putting it through the wringer looking for edge cases around different backing filesystems, different use cases, the weird stuff that shows up in actual libraries, and all the failure modes I can think of. I hope you'll check it out if it sounds like it'd be useful to you and please do let me know if you run into any issues, be those bugs or just bad ergonomics.
+I'm posting this having just released [v2.0.0](https://github.com/Sohex/musefs/releases). I've been putting it through the wringer looking for edge cases around different backing filesystems, different use cases, the weird stuff that shows up in actual libraries, and all the failure modes I can think of. I hope you'll check it out if it sounds like it'd be useful to you, and please do let me know if you run into any issues, be those bugs or just bad ergonomics.
