@@ -149,7 +149,7 @@ Runtime is when the scaling concerns I brought up earlier really kick in. This h
 
 - **Playback:** FUSE likes to ask for small chunks of data at a time, which is fine on a local drive, but in a lot of cases music is being served via NFS, so musefs notices sequential reads and fetches progressively bigger pieces ahead of time. On a test NFS mount with 200 ms of latency, that brought the throughput from 1.2 MB/s to 7.4 MB/s.
 
-- **Multiple Readers:** A lot of media servers do background crawls even while you're playing something. So we try to prioritize the playback while also giving turns to the crawler so it can still make progress. I've been meaning to read up more on queueing theory, and this is something I'll be taking another pass at when I do.
+- **Multiple Readers:** A lot of media servers do background crawls even while you're playing something. So we try to prioritize the playback, while also giving turns to the crawler, by favoring reads over lookups and listings. I've been meaning to read up more on queueing theory, and this is something I'll be taking another pass at when I do.
 
 - **Retagging:** musefs mounts are materialized in a file tree based on the template you provide at mount time and that lets you organize the view on the mount point however you want (e.g. albumartist/album/title). A DJ could for example organize everything by BPM. But what happens when you change one of those tags? The naive approach would be to rebuild the whole tree, but that's slow, especially as libraries scale up and when you have multiple tag writes landing. So instead we figure out what part of the tree is changing and then only rebuild those parts. At 20,000 tracks that dropped refresh times from 173 ms to 1 ms, and it no longer scales with library size.
 
@@ -167,10 +167,8 @@ There's a lot going on here, and the more domains any given part crosses, the mo
 
 By taking a defense-in-depth approach to testing, where each layer has supporting validation above and below, we can have a much higher degree of assurance that we're doing the correct things and, perhaps more importantly, that we know when we aren't. That couples with a foundational design that stays true to the invariants I opened this article with. musefs literally has no mechanism by which it can write to anything other than its own database, and even that's not available on the serve path. The whole project takes the constraint of never touching the files on disk and runs with that to its (in my opinion) logical conclusion.
 
-## The Ecosystem
-
-This project is just one small part of the broader environment when it comes to playing music and managing collections, and it tries to be mindful of that. There's a clear contract with regard to how the database is handled on both sides for anything that needs to touch it. The repo also ships with plugins for beets, Picard, and Lidarr, each validated by actually running music through them and making sure that it's handled appropriately and correctly. The common Python library also provides a solid starting point for anyone else interested in building their own plugins for whatever media management solutions they employ.
-
-## State of the Project
+## State of the Project and the Ecosystem
 
 I'm posting this having just released [v2.0.0](https://github.com/Sohex/musefs/releases). I've been putting it through the wringer looking for edge cases around different backing filesystems, different use cases, the weird stuff that shows up in actual libraries, and all the failure modes I can think of. I hope you'll check it out if it sounds like it'd be useful to you, and please do let me know if you run into any issues, be those bugs or just bad ergonomics.
+
+This project is just one small part of the broader environment when it comes to playing music and managing collections, and it tries to be mindful of that. There's a clear contract with regard to how the database is handled on both sides for anything that needs to touch it. The repo also ships with plugins for beets, Picard, and Lidarr, each validated by actually running music through them and making sure that it's handled appropriately and correctly. The common Python library also provides a solid starting point for anyone else interested in building their own plugins for whatever media management solutions they employ.
