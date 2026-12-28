@@ -7,7 +7,7 @@ description: "I'm trapped in a nightmare of music formats and I can't get out."
 
 You ever have a bunch of music you want to tag, but you need to keep the original files untouched and you don't want to make copies? Well I sure have. (There are dozens of us, dozens!) That's why I built [musefs](https://github.com/Sohex/musefs).
 
-This has been a problem for me for well over a decade at this point since I'm perpetually storage poor - Parkinson's Law of Data in motion. Say you have some music, whether that's a fresh CD/vinyl rip, a native digital release, whatever, and you want to keep this copy intact for archival purposes (like for incremental backups). You also want to be able to easily search/make playlists with it by tag, but a raw rip doesn't have the tags and on most digital releases they're far from comprehensive. What are the options then?
+This has been a problem for me for well over a decade since I'm perpetually storage poor - Parkinson's Law of Data in motion. Say you have some music, whether that's a fresh CD/vinyl rip, a native digital release, whatever, and you want to keep this copy intact for archival purposes (like for incremental backups). You also want to be able to easily search/make playlists with it by tag, but a raw rip doesn't have the tags and on most digital releases they're far from comprehensive. What are the options then?
 
 The obvious one is just copy the file and tag the copy, ezpz. That works great, until you have thousands of albums (and if you're the kind of person for whom this is a concern they're probably large FLACs), at which point that's decidedly nontrivial in storage usage.
 
@@ -129,7 +129,7 @@ I won't get too into the weeds here, [the project documentation](https://sohex.g
 
 - **M4A:** Moderately cursed. This is a different flavor because it's internally consistent, there are just a lot of moving parts. Its problems are largely due to lineage: things in QuickTime that got carried forward, some of which iTunes handles very differently. A notable example of this is that older text data from QuickTime can be written in Mac OS Roman. Now most of you reading this just asked "what the hell is Mac OS Roman?" To the rest of you, I'm so sorry that you already know. It's an old text encoding format that's similar to ASCII, but not quite. If you've ever seen an album say "BeyoncŽ" instead of "Beyoncé", this is why.
 
-- **WAV:** Also moderately cursed. This is the same camp as the problems with MP3 (both use ID3 tags and such), there's just more cruft to deal with and considerations like the fact that it has a big-endian twin.
+- **WAV:** Also moderately cursed. This is the same camp as the problems with MP3 (both use ID3 tags and such). There's just more cruft to deal with, and considerations like the fact that it has a big-endian twin.
 
 - **Ogg:** Profoundly cursed (in this use case). Ogg is actually a great container format. The problem is, that makes it inherently hostile to everything that musefs wants to do. Features that are normally great become highly problematic: every page is sequenced and checksummed, so change the metadata at the front and everything breaks; art is stored as base64 text, so you can't naively stream it. Which means handling it required thinking about horrors like *math*. Thankfully math acts as curse repellent because they too fear it. The per-page checksums can be handled because of the particular implementation of CRC Ogg uses, and the art can be handled with padding to get clean boundaries for streaming.
 
@@ -169,7 +169,7 @@ By taking a defense-in-depth approach to testing, where each layer has supportin
 
 ## The Ecosystem
 
-This project is just one small part of the broader environment when it comes to playing music and managing collections, and it tries to be mindful of that. There's a clear contract with regard to how the database is handled on both sides for anything that needs to touch it. The repo also ships with plugins for beets, Picard, and Lidarr, each of which is validated by actually running music through them and making sure that it's handled appropriately and correctly. The common Python library also provides a solid starting point for anyone else interested in building their own plugins for whatever media management solutions they employ.
+This project is just one small part of the broader environment when it comes to playing music and managing collections, and it tries to be mindful of that. There's a clear contract with regard to how the database is handled on both sides for anything that needs to touch it. The repo also ships with plugins for beets, Picard, and Lidarr, each validated by actually running music through them and making sure that it's handled appropriately and correctly. The common Python library also provides a solid starting point for anyone else interested in building their own plugins for whatever media management solutions they employ.
 
 ## State of the Project
 
