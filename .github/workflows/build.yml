@@ -116,6 +116,7 @@ jobs:
           fi
 
       - name: Tear down staging
+        id: teardown
         if: ${{ always() && steps.staging.outcome != 'skipped' && steps.staging.outcome != '' }}
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
         with:
@@ -124,6 +125,7 @@ jobs:
           command: delete --env staging --name futro-dev-staging --force
 
       - name: Verify static delivery with the Brotli route removed
+        if: ${{ !cancelled() && steps.teardown.outcome == 'success' && steps.assets.outcome == 'success' }}
         run: ./scripts/check-static-fallback.sh
 
       - name: Restore idle staging redirect

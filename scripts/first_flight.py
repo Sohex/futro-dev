@@ -179,6 +179,8 @@ def measure(url, addr, insecure=False):
     mss = struct.unpack_from("I", sock.getsockopt(socket.IPPROTO_TCP, socket.TCP_INFO, 104), 20)[0]
     sock.close()
     if not headers or headers.get(b":status") != [b"200"]:
+        details = {key: (headers or {}).get(key) for key in (b":status", b"cf-ray", b"x-staging")}
+        print(f"{url}: {details} body prefix {body[:120]!r}", file=sys.stderr)
         return None
     return arrivals, body, mss, rtt, headers.get(b"x-staging", [])
 
