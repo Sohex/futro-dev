@@ -7,19 +7,23 @@ description: "I'm trapped in a nightmare of music formats and I can't get out."
 
 You ever have a bunch of music you want to tag, but you need to keep the original files untouched and you don't want to make copies? Well I sure have. (There are dozens of us, dozens!) That's why I built [musefs](https://github.com/Sohex/musefs).
 
-This has been a problem for me for well over a decade since I'm perpetually storage poor - Parkinson's Law of Data in motion. Say you have some music, whether that's a fresh CD/vinyl rip, a native digital release, whatever, and you want to keep this copy intact for archival purposes (like for incremental backups). You also want to be able to easily search/make playlists with it by tag, but a raw rip doesn't have the tags and on most digital releases they're far from comprehensive. What are the options then?
+This has been a problem for me for well over a decade since I'm perpetually storage poor - Parkinson's Law of Data in motion.
+
+> Data expands to fill the space available for storage
+
+Say you have some music, whether that's a fresh CD/vinyl rip, a native digital release, whatever, and you want to keep this copy intact for archival purposes (like for incremental backups). You also want to be able to easily search/make playlists with it by tag, but a raw rip doesn't have the tags and on most digital releases they're far from comprehensive. What are the options then?
 
 The obvious one is just copy the file and tag the copy, ezpz. That works great, until you have thousands of albums (and if you're the kind of person for whom this is a concern they're probably large FLACs), at which point that's decidedly nontrivial in storage usage.
 
 Okay, then what about a reflink copy on a copy-on-write filesystem? Unfortunately most tagging operations are not clean, in-place, block-bounded byte swaps. The most common operation is adding a tag, which is (generally)\* adding some chunk of data in the metadata at the front of the file. Doing that immediately forces the rest of the file down, breaking block boundaries across the board, and now you're just duplicating the file again.
 
-\* *I'm going to be saying "generally" or otherwise qualifying the things I say here a lot. That's because media formats are profoundly cursed and every generalization has more nuance and exceptions than anyone should ever have to care about.*
+\* I'm going to be saying "generally" or otherwise qualifying the things I say here a lot. That's because media formats are profoundly cursed and every generalization has more nuance and exceptions than anyone should ever have to care about.
 
-So the obvious solutions are out. Let's then turn to what solutions the software ecosystem offers. A lot of media servers and music players address this directly. Roon does a great job of automatically sorting things for you, but only within Roon. And that's the same problem for the other, more manual options too: they all solve this by writing to an internal DB or to a sidecar file. That's perfectly fine if you only ever use one media player, but if you want to use something different on your phone vs your computer? You're SoL.
+So the obvious solutions are out. Let's then turn to what solutions the software ecosystem offers. A lot of media servers and music players address this directly. Roon does a great job of automatically sorting things for you, but only within Roon. And that's the same problem for the other, more manual options, too: they all solve this by writing to an internal DB or to a sidecar file. That's perfectly fine if you only ever use one media player, but if you want to use something different on your phone vs your computer? You're SoL.
 
 In that case, what's left? There have been a few projects over the years in this space. The one that originally planted the seed in my head years ago was [beetFs](https://github.com/jbaiter/beetfs), which tries to solve this with a FUSE filesystem in Python. Unfortunately it doesn't scale to large libraries and it doesn't handle all the weirdness that actually exists in audio files in the real world.
 
-There's also [freezetag](https://github.com/x1ppy/freezetag), which works by letting you save a little metadata file that preserves the state of the original file so you can revert back to that after making changes to it. It supports a read-only FUSE mount of your *original files*, which is definitely the less complicated inverse to musefs, but it only supports FLAC and MP3. More concerning to me is the failure mode: a problem with freezetag means I don't have my original files. This project takes the opposite approach, with musefs your original files are always available, completely untouched.
+There's also [freezetag](https://github.com/x1ppy/freezetag), which works by letting you save a little metadata file that preserves the state of the original file so you can revert back to that after making changes to it. It supports a read-only FUSE mount of your original files, which is definitely the less complicated inverse to musefs, but it only supports FLAC and MP3. More concerning to me is the failure mode: a problem with freezetag means I don't have my original files. This project takes the opposite approach, with musefs your original files are always available, completely untouched.
 
 Given that nothing solved this to a degree that I was happy with, I departed down the rabbit hole of doing it myself. To start then, what are the invariants and the must-haves here?
 
@@ -131,7 +135,7 @@ I won't get too into the weeds here, [the project documentation](https://sohex.g
 
 - **WAV:** Also moderately cursed. This is the same camp as the problems with MP3 (both use ID3 tags and such). There's just more cruft to deal with, and considerations like the fact that it has a big-endian twin.
 
-- **Ogg:** Profoundly cursed (in this use case). Ogg is actually a great container format. The problem is, that makes it inherently hostile to everything that musefs wants to do. Features that are normally great become highly problematic: every page is sequenced and checksummed, so change the metadata at the front and everything breaks; art is stored as base64 text, so you can't naively stream it. Which means handling it required thinking about horrors like *math*. Thankfully math acts as curse repellent because they too fear it. The per-page checksums can be handled because of the particular implementation of CRC Ogg uses, and the art can be handled with padding to get clean boundaries for streaming.
+- **Ogg:** Profoundly cursed (in this use case). Ogg is actually a great container format. The problem is, that makes it inherently hostile to everything that musefs wants to do. Features that are normally great become highly problematic: every page is sequenced and checksummed, so change the metadata at the front and everything breaks; art is stored as base64 text, so you can't naively stream it. Which means handling it required thinking about horrors like **math**. Thankfully math acts as curse repellent because they too fear it. The per-page checksums can be handled because of the particular implementation of CRC Ogg uses, and the art can be handled with padding to get clean boundaries for streaming.
 
 ## What does it mean to like, be, man?
 
@@ -139,7 +143,8 @@ Typically the interface between a music player and a filesystem is straightforwa
 
 Let me illustrate the problem this way: say you're a surgeon and you're very good at what you do, but also a deeply literal person. You start your day with a list of operations and the patients receiving them, and you go around to each, marking where you'll be operating with a marker. Then when it's time to operate, you just follow your earlier markings. This works great right up until the day that someone swapped two patients on your roster and now little Jimmy is down a kidney and little Johnny has too many. That's a problem.
 
-This is the other big source of complexity in musefs: ensuring that we actually know that the file we're splicing the audio from is the one we have the correct offsets for. The machinery here has several moving parts, but in summary we do a lot of tracking of timestamps (ctime, mtime), file size, and inodes. That way if anything ever doesn't line up, we can safely error rather than serving you little Jimmy's kidney. There's also some checksumming stuff to handle cases where you're rearranging the backing files on disk, to keep all the tags you've set in the musefs DB appropriately associated, and that comes in different levels to assuage differing levels of paranoia.
+This is the other big source of complexity in musefs: ensuring that we actually know that the file we're splicing the audio from is the one we have the correct offsets for. The machinery here has several moving parts, but in summary we do a lot of tracking of timestamps (ctime, mtime), file size, and inodes. That way if anything ever doesn't line up, we can safely error rather than serving you little Jimmy's kidney. To that end we also build fingerprints of every song when it's scanned into the library. That lets us do a quick validation of the song when needed, just like a nurse checking a nameband at the hospital.
+
 
 ## Actually Using the Thing
 
