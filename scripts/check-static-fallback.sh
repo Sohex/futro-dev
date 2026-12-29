@@ -12,7 +12,7 @@ while IFS= read -r page; do
     if result=$(curl --silent --show-error --compressed --max-time 15 \
       --header 'Accept-Encoding: br' --output "$body" \
       --write-out '%{http_code} %header{x-staging} %header{x-robots-tag} %header{content-encoding} %header{cache-control}' "$url") &&
-      [[ "$result" == "200 $GITHUB_SHA noindex br "* && "$result" != *no-transform* ]] &&
+      [[ "$result" == "200 static-$GITHUB_SHA noindex br "* && "$result" != *no-transform* ]] &&
       cmp -s "$body" "$page"; then
       echo "Static fallback OK $url"
       break

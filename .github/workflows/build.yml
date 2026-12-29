@@ -67,7 +67,7 @@ jobs:
       - name: Mark the staging copy without modifying the release artifact
         run: |
           cp -R public staging-public
-          sed -i "/^\/\*$/a\  X-Robots-Tag: noindex\n  X-Staging: $GITHUB_SHA" staging-public/_headers
+          sed -i "/^\/\*$/a\  X-Robots-Tag: noindex\n  X-Staging: static-$GITHUB_SHA" staging-public/_headers
 
       - name: Deploy staging assets
         id: assets
@@ -94,7 +94,7 @@ jobs:
         timeout-minutes: 10
         run: |
           # A successful deploy can briefly serve mixed asset versions across connections.
-          sleep 30
+          sleep 90
           python3 scripts/first_flight.py --site public --budget 14480 --wait 180 --staging-commit "$GITHUB_SHA" https://staging.futro.dev
 
       - name: Verify Brotli cache revalidation

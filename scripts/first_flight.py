@@ -106,8 +106,8 @@ def decode_headers(block):
         library.nghttp2_hd_inflate_del(inflater)
 
 
-class IdleRedirect(Exception):
-    """An edge still serves the idle staging redirect during propagation."""
+class StagingPropagation(Exception):
+    """An edge still serves the idle redirect or the direct static origin."""
 
 
 def measure(url, addr, insecure=False, *, staging=False):
@@ -186,9 +186,12 @@ def measure(url, addr, insecure=False, *, staging=False):
         details = {key: (headers or {}).get(key) for key in (b":status", b"cf-ray", b"x-staging")}
         print(f"{url}: {details}", file=sys.stderr)
         if staging and headers and headers.get(b":status") == [b"302"] and not headers.get(b"x-staging"):
-            raise IdleRedirect
+            raise StagingPropagation
         return None
-    return arrivals, body, mss, rtt, headers.get(b"x-staging", [])
+    commits = headers.get(b"x-staging", [])
+    if staging and any(value.startswith(b"static-") for value in commits):
+        raise StagingPropagation
+    return arrivals, body, mss, rtt, commits
 
 
 def netem(delay, addr):
@@ -223,9 +226,9 @@ def check(url, args, expected=None):
                 for _ in range(args.runs - 1):
                     runs.append(measure(url, addr, args.insecure, staging=bool(staging_commit)))
                 break
-        except IdleRedirect:
+        except StagingPropagation:
             if time.monotonic() >= deadline:
-                print(f"FAIL  {url}: still serving the idle staging redirect")
+                print(f"FAIL  {url}: staging route has not propagated")
                 return False
             # Discard the entire set and require consecutive fresh samples.
             time.sleep(5)
