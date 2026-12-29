@@ -8,5 +8,18 @@
       "pattern": "www.futro.dev",
       "custom_domain": true
     }
-  ]
+  ],
+  "env": {
+    "idle": {
+      "name": "futro-dev-assets-staging",
+      "workers_dev": false,
+      "preview_urls": false,
+      "routes": [
+        {
+          "pattern": "staging.futro.dev",
+          "custom_domain": true
+        }
+      ]
+    }
+  }
 }

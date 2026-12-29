@@ -1,28 +1,14 @@
 {
-  "name": "futro-dev",
+  "name": "futro-dev-brotli",
   "main": "cloudflare/precompressed-br.js",
   "compatibility_date": "2026-12-01",
   "workers_dev": false,
   "routes": [
     {
-      "pattern": "futro.dev",
-      "custom_domain": true
-    },
-    {
-      "pattern": "staging.futro.dev",
-      "custom_domain": true
+      "pattern": "futro.dev/*",
+      "zone_name": "futro.dev"
     }
   ],
-  "assets": {
-    "directory": "./public",
-    "binding": "ASSETS",
-    "not_found_handling": "404-page",
-    "run_worker_first": [
-      "/*",
-      "!/resume.pdf",
-      "!/favicon.svg"
-    ]
-  },
   "env": {
     "staging": {
       "workers_dev": false,
@@ -36,12 +22,20 @@
       "vars": {
         "STAGING": "true"
       },
-      "assets": {
-        "directory": "./public",
-        "binding": "ASSETS",
-        "not_found_handling": "404-page",
-        "run_worker_first": true
-      }
+      "name": "futro-dev-staging",
+      "services": [
+        {
+          "binding": "ASSETS",
+          "service": "futro-dev-assets-staging"
+        }
+      ]
     }
-  }
+  },
+  "preview_urls": false,
+  "services": [
+    {
+      "binding": "ASSETS",
+      "service": "futro-dev"
+    }
+  ]
 }
