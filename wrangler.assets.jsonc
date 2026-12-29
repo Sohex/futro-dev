@@ -15,11 +15,16 @@
   },
   "env": {
     "staging": {
-      "routes": [],
+      "routes": [
+        {
+          "pattern": "staging.futro.dev",
+          "custom_domain": true
+        }
+      ],
       "workers_dev": false,
       "preview_urls": false,
       "assets": {
-        "directory": "./public",
+        "directory": "./staging-public",
         "not_found_handling": "404-page"
       },
       "name": "futro-dev-assets-staging"

@@ -64,6 +64,11 @@ jobs:
           name: site
           path: public
 
+      - name: Mark the staging copy without modifying the release artifact
+        run: |
+          cp -R public staging-public
+          sed -i "/^\/\*$/a\  X-Robots-Tag: noindex\n  X-Staging: $GITHUB_SHA" staging-public/_headers
+
       - name: Deploy staging assets
         id: assets
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
@@ -118,13 +123,16 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: delete --env staging --name futro-dev-staging --force
 
-      - name: Tear down staging assets
+      - name: Verify static delivery with the Brotli route removed
+        run: ./scripts/check-static-fallback.sh
+
+      - name: Restore idle staging redirect
         if: ${{ always() && steps.assets.outcome != 'skipped' && steps.assets.outcome != '' }}
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: delete --env staging --config wrangler.assets.jsonc --name futro-dev-assets-staging --force
+          command: deploy --env idle --config wrangler.www.jsonc
 
       - name: Identify verified artifact
         id: artifact
@@ -209,7 +217,7 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: deploy --config wrangler.www.jsonc
+          command: deploy --config wrangler.www.jsonc --env=""
 
       - name: Deploy Brotli route
         if: steps.main.outputs.current == 'true'
