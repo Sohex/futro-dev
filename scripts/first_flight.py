@@ -106,7 +106,11 @@ def decode_headers(block):
         library.nghttp2_hd_inflate_del(inflater)
 
 
-def measure(url, addr, insecure=False):
+class IdleRedirect(Exception):
+    """An edge still serves the idle staging redirect during propagation."""
+
+
+def measure(url, addr, insecure=False, *, staging=False):
     u = urlsplit(url)
     ctx = ssl.create_default_context()
     if insecure:
@@ -180,7 +184,9 @@ def measure(url, addr, insecure=False):
     sock.close()
     if not headers or headers.get(b":status") != [b"200"]:
         details = {key: (headers or {}).get(key) for key in (b":status", b"cf-ray", b"x-staging")}
-        print(f"{url}: {details} body prefix {body[:120]!r}", file=sys.stderr)
+        print(f"{url}: {details}", file=sys.stderr)
+        if staging and headers and headers.get(b":status") == [b"302"] and not headers.get(b"x-staging"):
+            raise IdleRedirect
         return None
     return arrivals, body, mss, rtt, headers.get(b"x-staging", [])
 
@@ -205,26 +211,35 @@ def check(url, args, expected=None):
     while True:
         try:
             addr = socket.getaddrinfo(u.hostname, u.port or 443, type=socket.SOCK_STREAM)[0][4]
-            run = measure(url, addr, args.insecure)
+            run = measure(url, addr, args.insecure, staging=bool(staging_commit))
+            if run is None:
+                why = "didn't return 200"
+            elif staging_commit is not None and run[4] != staging_commit:
+                why = f"expected X-Staging: {args.staging_commit}, received {run[4]!r}"
+            elif expected is not None and run[1] != expected:
+                why = f"served body ({len(run[1]):,} B) differs from the built file ({len(expected):,} B)"
+            else:
+                runs = [run]
+                for _ in range(args.runs - 1):
+                    runs.append(measure(url, addr, args.insecure, staging=bool(staging_commit)))
+                break
+        except IdleRedirect:
+            if time.monotonic() >= deadline:
+                print(f"FAIL  {url}: still serving the idle staging redirect")
+                return False
+            # Discard the entire set and require consecutive fresh samples.
+            time.sleep(5)
+            continue
         except OSError as error:
             if expected is None or time.monotonic() >= deadline:
                 raise
             print(f"Waiting for {url}: {error}", file=sys.stderr)
             time.sleep(5)
             continue
-        if run is None:
-            why = "didn't return 200"
-        elif staging_commit is not None and run[4] != staging_commit:
-            why = f"expected X-Staging: {args.staging_commit}, received {run[4]!r}"
-        elif expected is not None and run[1] != expected:
-            why = f"served body ({len(run[1]):,} B) differs from the built file ({len(expected):,} B)"
-        else:
-            break
         if (expected is None and staging_commit is None) or time.monotonic() >= deadline:
             print(f"FAIL  {url}\n    {why}")
             return False
         time.sleep(2)
-    runs = [run] + [measure(url, addr, args.insecure) for _ in range(args.runs - 1)]
     if None in runs:
         die(f"{url} stopped returning 200 partway through")
     if staging_commit is not None and any(result[4] != staging_commit for result in runs):
