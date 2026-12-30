@@ -25,6 +25,10 @@
       if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
     })();
   </script>
+  {{/* Keep styles adjacent so the production build can hash them together. */}}
+  {{ with site.GetPage "/posts" }}{{ with .OutputFormats.Get "rss" -}}
+  <link rel="alternate" type="application/rss+xml" title="{{ site.Title }} — posts" href="{{ .Permalink }}">
+  {{- end }}{{ end }}
   {{ partial "inline-css.html" (slice "scss/main.scss") }}
   {{ if hugo.IsServer }}
   {{/* The production build injects a per-page subset after Hugo has rendered the HTML. */}}
@@ -47,9 +51,6 @@
   {{ if .Store.Get "hasDiagram" }}
   {{ partial "inline-css.html" (slice "scss/diagram.scss") }}
   {{ end }}
-  {{ with site.GetPage "/posts" }}{{ with .OutputFormats.Get "rss" -}}
-  <link rel="alternate" type="application/rss+xml" title="{{ site.Title }} — posts" href="{{ .Permalink }}">
-  {{- end }}{{ end }}
   {{ if .IsHome }}
   <script type="application/ld+json">{{ dict
     "@context" "https://schema.org"
