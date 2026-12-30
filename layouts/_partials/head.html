@@ -6,13 +6,19 @@
   <meta name="description" content="{{ .Description | default site.Params.description }}">
   <link rel="canonical" href="{{ .Permalink }}">
   {{ $isArticle := and (eq .Kind "page") (eq .Section "posts") }}
+  <meta property="og:description" content="{{ .Description | default site.Params.description }}">
   <meta property="og:site_name" content="{{ site.Title }}">
   <meta property="og:title" content="{{ if not .IsHome }}{{ .Title }} · {{ end }}{{ site.Title }}">
-  <meta property="og:description" content="{{ .Description | default site.Params.description }}">
   <meta property="og:type" content="{{ cond $isArticle "article" "website" }}">
   <meta property="og:url" content="{{ .Permalink }}">
+  {{ if ne .Kind "404" }}
+  <meta property="og:image" content="{{ .Permalink }}og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="{{ if .IsHome }}{{ site.Title }}{{ else }}{{ .Title }}{{ end }}">
+  {{ end }}
   {{ if $isArticle }}<meta property="article:published_time" content="{{ .Date.Format "2006-01-02T15:04:05Z07:00" }}">{{ end }}
-  <link rel="icon" href="data:image/svg+xml;base64,{{ os.ReadFile "static/favicon.svg" | base64Encode }}" type="image/svg+xml">
+  <link rel="icon" href="data:image/svg+xml;base64,{{ os.ReadFile "static/favicon.svg" | base64Encode }}">
   <script>
     (function () {
       var t = localStorage.getItem("theme");
@@ -47,7 +53,20 @@
     "@type" "Person"
     "name" site.Title
     "url" site.BaseURL
-    "jobTitle" "DevOps / Platform Engineer"
-    "sameAs" (apply site.Params.social "index" "." "url")
+    "jobTitle" hugo.Data.person.jobTitle
+    "sameAs" (apply hugo.Data.resume.links "index" "." "url")
+    "knowsAbout" (slice
+      "Cloud-native platforms"
+      "Platform engineering"
+      "Distributed systems"
+      "Infrastructure as code"
+      "Kubernetes"
+      "CI/CD"
+      "Observability"
+      "Software verification"
+      "Agentic development"
+      "Agent harness engineering"
+      "Multi-agent orchestration"
+    )
     | jsonify | safeJS }}</script>
   {{ end }}

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Full site build: Hugo, then the web font subset, then the resume PDF into public/.
+# Full site build: Hugo, then the web font subset, then the resume PDF and Open Graph cards into public/.
 # Order matters — lychee/htmltest must run AFTER this so /resume.pdf and the font are checked.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -20,6 +20,7 @@ FONT_PYTHON="${FONT_PYTHON:-python3}"
 "$FONT_PYTHON" scripts/csp-inline.py public
 
 typst compile --root . --font-path tools/font/masters typst/resume.typ public/resume.pdf
+"$FONT_PYTHON" scripts/build-og.py
 
 # --- brotli precompression: write quality-11 .br siblings for CI gate & edge serving ---
 # After the PDF, so /resume.pdf is on disk (it's skipped as already-compressed). Uses the same

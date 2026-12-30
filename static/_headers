@@ -11,6 +11,7 @@
 
 /resume.pdf
   Cache-Control: public, max-age=3600
+  Link: <https://futro.dev/resume/>; rel="canonical"
 
 /favicon.svg
   Cache-Control: public, max-age=86400
