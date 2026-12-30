@@ -13,7 +13,7 @@ they are. No copies, and it works with any player that can open a file.
 - **Serve**: each file is new metadata stitched onto the original audio as it's
   read. Folders come from a path template, so you can organize the same library
   however you like. Supports FLAC, MP3, M4A, Ogg, and WAV.
-- **Verify**: if a file changed behind its back, musefs returns an error rather
+- **Verify**: if it detects a backing file has changed, musefs returns an error rather
   than the wrong bytes. That's backed by property tests, fuzzing, mutation
   testing, and end-to-end runs on real mounts.
 

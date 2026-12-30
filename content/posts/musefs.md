@@ -1,17 +1,17 @@
 ---
 title: "musefs: tagging music without copying files"
-date: 2026-12-27
+date: 2026-12-30
 draft: false
 description: "I'm trapped in a nightmare of music formats and I can't get out."
 ---
 
-You ever have a bunch of music you want to tag, but you need to keep the original files untouched and you don't want to make copies? Well I sure have. (There are dozens of us, dozens!) That's why I built [musefs](https://github.com/Sohex/musefs).
+You ever have a bunch of music you want to tag, but you need to keep the original files untouched and you don't want to make copies? (There are dozens of us, dozens!) That's why I built [musefs](https://github.com/Sohex/musefs).
 
 This has been a problem for me for well over a decade since I'm perpetually storage poor - Parkinson's Law of Data in motion.
 
 > Data expands to fill the space available for storage
 
-Say you have some music, whether that's a fresh CD/vinyl rip, a native digital release, whatever, and you want to keep this copy intact for archival purposes (like for incremental backups). You also want to be able to easily search/make playlists with it by tag, but a raw rip doesn't have the tags and on most digital releases they're far from comprehensive. What are the options then?
+Say you have some music, whether that's a fresh CD rip, a digital release, whatever, and you want to keep this copy intact for archival purposes (like for incremental backups). You also want to be able to easily search/make playlists with it by tag, but a raw rip doesn't have the tags and on most digital releases they're far from comprehensive. What are the options then?
 
 The obvious one is just copy the file and tag the copy, ezpz. That works great, until you have thousands of albums (and if you're the kind of person for whom this is a concern they're probably large FLACs), at which point that's decidedly nontrivial in storage usage.
 
@@ -127,7 +127,7 @@ This project currently supports basically five audio formats: FLAC, MP3, M4A, Og
 
 I won't get too into the weeds here, [the project documentation](https://sohex.github.io/musefs/formats/overview.html) has pages laying out all the nonsense if you're curious, but high level it breaks down like this:
 
-- **FLAC:** Blessed. FLAC is a largely straightforward format that's easy to work with. Issues around it largely come from things people do to it out of spec, like putting ID3 tags where they don't belong.
+- **FLAC:** Blessed. FLAC is a largely straightforward format that's easy to work with. Issues around it largely come from things people do to it out of spec, like putting ID3 tags where they don't belong. That does mean doing some slightly cursed things like running CRC-16 backwards to prevent accidentally truncating audio that looks like a trailing ID3v1 tag.
 
 - **MP3:** Lightly cursed, but only because it's barely a music format. MP3 is very loose, it's essentially a collection of audio frames that people have spent years bolting whatever they want onto. Handled naively it's one of the worst formats to work with, but as long as you're aware of what you're getting into it's not *that* bad.
 
@@ -135,7 +135,7 @@ I won't get too into the weeds here, [the project documentation](https://sohex.g
 
 - **WAV:** Also moderately cursed. This is the same camp as the problems with MP3 (both use ID3 tags and such). There's just more cruft to deal with, and considerations like the fact that it has a big-endian twin.
 
-- **Ogg:** Profoundly cursed (in this use case). Ogg is actually a great container format. The problem is, that makes it inherently hostile to everything that musefs wants to do. Features that are normally great become highly problematic: every page is sequenced and checksummed, so change the metadata at the front and everything breaks; art is stored as base64 text, so you can't naively stream it. Which means handling it required thinking about horrors like **math**. Thankfully math acts as curse repellent because they too fear it. The per-page checksums can be handled because of the particular implementation of CRC Ogg uses, and the art can be handled with padding to get clean boundaries for streaming.
+- **Ogg:** Profoundly cursed (in this use case). Ogg is actually a great container format. The problem is, that makes it inherently hostile to everything that musefs wants to do. Features that are normally great become highly problematic: every page is sequenced and checksummed, so change the metadata at the front and everything breaks; art is stored as base64 text, so you can't naively stream it. Which means handling it required thinking about horrors like **math**. Thankfully math acts as curse repellent because they too fear it. The per-page checksums Ogg uses are linear, which means the dark lord algebra can patch the header without reading the whole page. By padding the description of the art by up to two spaces we can align it to a base64 boundary letting us freely slice it.
 
 ## Byte Surgery
 
@@ -172,8 +172,12 @@ There's a lot going on here, and the more domains any given part crosses, the mo
 
 By taking a defense-in-depth approach to testing, where each layer has supporting validation above and below, we can have a much higher degree of assurance that we're doing the correct things and, perhaps more importantly, that we know when we aren't. That couples with a foundational design that stays true to the invariants I opened this article with. musefs literally has no mechanism by which it can write to anything other than its own database, and even that's not available on the serve path. The whole project takes the constraint of never touching the files on disk and runs with that to its (in my opinion) logical conclusion.
 
-## State of the Project and the Ecosystem
+## The Ecosystem
+
+This project is just one small part of the broader environment of music software, and it tries to be mindful of that. It knows what it's about and for everything else the repo also ships with plugins for beets, Picard, and Lidarr, each validated by actually running music through them. The common Python library also provides a solid starting point for anyone else interested in building their own plugins for whatever media management solutions they employ.
+
+## State of the Project
 
 I'm posting this having just released [v2.0.0](https://github.com/Sohex/musefs/releases). I've been putting it through the wringer looking for edge cases around different backing filesystems, different use cases, the weird stuff that shows up in actual libraries, and all the failure modes I can think of. I hope you'll check it out if it sounds like it'd be useful to you, and please do let me know if you run into any issues, be those bugs or just bad ergonomics.
 
-This project is just one small part of the broader environment when it comes to playing music and managing collections, and it tries to be mindful of that. There's a clear contract with regard to how the database is handled on both sides for anything that needs to touch it. The repo also ships with plugins for beets, Picard, and Lidarr, each validated by actually running music through them and making sure that it's handled appropriately and correctly. The common Python library also provides a solid starting point for anyone else interested in building their own plugins for whatever media management solutions they employ.
+(I'm still out of disk space).
