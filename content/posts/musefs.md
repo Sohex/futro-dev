@@ -170,6 +170,8 @@ There's a lot going on here, and the more domains any given part crosses, the mo
 - **E2E Tests:** If file go in, do music come out?
 - **Integration Tests:** What happens when beets actually tags things against the database?
 
+We also do testing against external tools: if I play a song through musefs, does the audio come out byte-identical? If we check the files with other tools, do they validate? If we mangle the files and check them with other tools, do they **fail** to validate? The whole testing setup is built on the premise that nothing in audio is trustworthy. There's so much jank in the ecosystem that most players have a gratuitous amount of forgiveness toward the files that they'll play. That being the case, confident test results require pushing at everything until it breaks, including the testing setup itself.
+
 By taking a defense-in-depth approach to testing, where each layer has supporting validation above and below, we can have a much higher degree of assurance that we're doing the correct things and, perhaps more importantly, that we know when we aren't. That couples with a foundational design that stays true to the invariants I opened this article with. musefs literally has no mechanism by which it can write to anything other than its own database, and even that's not available on the serve path. The whole project takes the constraint of never touching the files on disk and runs with that to its (in my opinion) logical conclusion.
 
 ## The Ecosystem
