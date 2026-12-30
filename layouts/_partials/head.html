@@ -6,9 +6,9 @@
   <meta name="description" content="{{ .Description | default site.Params.description }}">
   <link rel="canonical" href="{{ .Permalink }}">
   {{ $isArticle := and (eq .Kind "page") (eq .Section "posts") }}
+  <meta property="og:description" content="{{ .Description | default site.Params.description }}">
   <meta property="og:site_name" content="{{ site.Title }}">
   <meta property="og:title" content="{{ if not .IsHome }}{{ .Title }} · {{ end }}{{ site.Title }}">
-  <meta property="og:description" content="{{ .Description | default site.Params.description }}">
   <meta property="og:type" content="{{ cond $isArticle "article" "website" }}">
   <meta property="og:url" content="{{ .Permalink }}">
   {{ if ne .Kind "404" }}
