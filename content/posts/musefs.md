@@ -59,7 +59,7 @@ With our constraints in hand we can actually figure out what this thing should l
           Album Artist/Album/Title.flac
 ```
 
-Using a SQLite DB as the source of truth for tags makes it easy for external tag writers to interface and update tags without having to talk directly to a service, and also helps by providing strict boundaries for correctness and security guarantees. Personally the biggest problem I have with this arrangement is that the way SQLite guarantees some of its internals means that my TSAN tests flap all the time, but that's about as far from a user-facing problem as you can get.
+Using a SQLite DB as the source of truth for tags makes it easy for external tag writers to interface and update tags without having to talk directly to a service, and also helps by providing strict boundaries for correctness and security guarantees. Since the project's inception, I've considered on and off adding functionality for writes to the FUSE mount to land as updated tags in the database. To date I've continued to settle on the side of "down that road lies only pain and suffering". So, for now at least, the materialized library is purely read-only. 
 
 Under the hood what musefs does is decompose each format into its constituent elements. It divides files into their metadata (distinguishing tags and art) and their actual audio. The metadata is split as well because art blobs are comparatively large relative to everything else, so rather than keep them in memory it's preferable to stream them as needed. When a reader accesses a file on the virtual filesystem, this is what it's actually seeing:
 
@@ -137,7 +137,7 @@ I won't get too into the weeds here, [the project documentation](https://sohex.g
 
 - **Ogg:** Profoundly cursed (in this use case). Ogg is actually a great container format. The problem is, that makes it inherently hostile to everything that musefs wants to do. Features that are normally great become highly problematic: every page is sequenced and checksummed, so change the metadata at the front and everything breaks; art is stored as base64 text, so you can't naively stream it. Which means handling it required thinking about horrors like **math**. Thankfully math acts as curse repellent because they too fear it. The per-page checksums can be handled because of the particular implementation of CRC Ogg uses, and the art can be handled with padding to get clean boundaries for streaming.
 
-## What does it mean to like, be, man?
+## Byte Surgery
 
 Typically the interface between a music player and a filesystem is straightforward: player asks for bytes, filesystem provides bytes. That works because they both have real bytes on a drive to deal with. We don't have that luxury, we have some bytes on disk that we're Frankensteining together with bytes from a database.
 
