@@ -26,8 +26,8 @@ export FONT_PYTHON="$HOME/.cache/futro-font-venv/bin/python"   # add to your she
 ## Everyday loop
 
 ```bash
-hugo server          # live preview at http://localhost:1313  (note: /resume.pdf only exists after build.sh)
-./scripts/build.sh   # Hugo, per-page font inlining, CSP, Typst PDF, then Brotli precompression
+hugo server          # live preview at http://localhost:1313  (note: /resume.pdf and og.png cards only exist after build.sh)
+./scripts/build.sh   # Hugo, per-page font inlining, CSP, Typst PDF and Open Graph cards, then Brotli precompression
 ./scripts/check.sh   # run after build.sh (CSP tests, htmltest, lychee, page-weight checks)
 ```
 
