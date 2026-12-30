@@ -4,7 +4,9 @@ date: 2026-06-03
 description: "This website: smol, static, (ae)sthetic."
 ---
 
-The site you're reading. A deliberately minimal static site that doubles as a
+**Status**: If you're reading this, live.
+
+A deliberately minimal static site that doubles as a
 small showcase of how I like to ship software:
 
 - **Build**: Hugo with a custom theme and no JavaScript to speak of; the body

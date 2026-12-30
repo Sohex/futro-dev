@@ -4,6 +4,8 @@ date: 2026-12-27
 description: "File go in, music come out."
 ---
 
+**Status**: v2.0.0 released!
+
 A read-only FUSE filesystem, written in Rust, that shows you a tagged and
 organized view of your music library while the original files stay exactly as
 they are. No copies, and it works with any player that can open a file.
