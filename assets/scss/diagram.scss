@@ -1,0 +1,10 @@
+// ASCII diagrams. Iosevka Custom is quasi-proportional, so columns only line
+// up in a true monospace. scripts/font_common.py leaves diagram text out of the
+// Iosevka subset, so keep Iosevka out of this font stack.
+// Inlined only on pages with a diagram (head.html, gated on hasDiagram).
+code.language-diagram {
+  display: block;
+  font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
+  font-size: 0.78em;
+  line-height: 1.25;
+}

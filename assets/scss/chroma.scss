@@ -1,7 +1,7 @@
 // Syntax highlighting palette — "Literals in green" (see
 // docs/superpowers/specs/2026-06-08-code-highlighting-design.md).
 // Colours are var() references so the light/dark theme swap recolours code.
-// Inlined per-page only on pages with code (head.html, gated on hasCode).
+// Inlined only on pages with highlighted tokens (head.html, gated on hasCode).
 .chroma {
   // Comments — recede.
   .c, .ch, .cm, .c1, .cs, .cp, .cpf {

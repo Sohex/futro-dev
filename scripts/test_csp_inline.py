@@ -104,6 +104,19 @@ class Guard(unittest.TestCase):
 class InjectMeta(unittest.TestCase):
     PAGE = "<head><meta charset=utf-8><script>alert(1)</script></head><body></body>"
 
+    def test_adjacent_styles_share_one_hash_in_source_order(self):
+        styles = "<style>body{color:red}</style><style>body{color:blue}</style><style>p{margin:0}</style>"
+        out = csp.inject_meta(self.PAGE.replace("</head>", styles + "</head>"))
+        css = "body{color:red}body{color:blue}p{margin:0}"
+        self.assertIn(f"<style>{css}</style>", out)
+        self.assertIn(f"style-src {csp.hash_block(css)};", out)
+
+    def test_preserve_style_boundaries_and_script_text(self):
+        page = ('<head><style>a{}</style><style media="print">b{}</style><style>c{}</style>'
+                '<script>let s="</style><style>"</script><style>d{}</style></head>'
+                '<body><style>e{}</style><style>f{}</style></body>')
+        self.assertEqual(csp.merge_head_styles(page), page)
+
     def test_meta_placed_immediately_after_charset(self):
         out = csp.inject_meta(self.PAGE)
         i = out.index("<meta charset=utf-8>") + len("<meta charset=utf-8>")

@@ -4,7 +4,9 @@ date: 2026-06-03
 description: "This website: smol, static, (ae)sthetic."
 ---
 
-The site you're reading. A deliberately minimal static site that doubles as a
+**Status**: If you're reading this, live.
+
+A deliberately minimal static site that doubles as a
 small showcase of how I like to ship software:
 
 - **Build**: Hugo with a custom theme and no JavaScript to speak of; the body
@@ -17,5 +19,5 @@ small showcase of how I like to ship software:
   congestion window).
 - **Ship**: deployed to Cloudflare Worker Static Assets.
 
-Source: [github.com/Sohex/futro-dev](https://github.com/Sohex/futro-dev) —
-write-up in [How this site ships](/posts/how-this-site-ships/).
+Source: [github.com/Sohex/futro-dev](https://github.com/Sohex/futro-dev)\
+Post: [How this site ships](/posts/how-this-site-ships/)

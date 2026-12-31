@@ -14,8 +14,8 @@ from font_common import extract_html_chars
 MASTER = "tools/font/masters/iosevka-custom-regular.ttf"
 BASELINE = 6676  # bytes; the old shared subset every page used to pay. Each page must beat it.
 
-FACE = ('<style>@font-face{{font-family:"Iosevka Custom";font-style:normal;font-weight:400;'
-        'font-display:swap;src:url(data:font/woff2;base64,{b64}) format("woff2")}}</style>')
+FACE = ('<style>@font-face{{font-family:"Iosevka Custom";'
+        'font-display:swap;src:url(data:font/woff2;base64,{b64})}}</style>')
 
 # System-font pages use a small Iosevka subset for the site header, footer, and article title.
 # The separate family name keeps those glyphs from being picked up by body text.

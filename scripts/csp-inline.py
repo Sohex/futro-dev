@@ -99,8 +99,29 @@ def find_violations(page):
     return v
 
 
+def merge_head_styles(page):
+    """Share one CSP hash across adjacent, attribute-free styles in Hugo's minified head."""
+    head, end, body = page.partition("</head>")
+    if not end:
+        return page
+    parts = []
+    start = 0
+    previous = None
+    for block in BLOCK_RE.finditer(head):
+        if block[1].lower() != "style" or block[2]:
+            previous = None
+            continue
+        if previous and previous.end() == block.start():
+            # Omit only the closing and opening tags between these two CSS bodies.
+            parts.append(head[start:previous.end(3)])
+            start = block.start(3)
+        previous = block
+    return "".join(parts) + head[start:] + end + body
+
+
 def inject_meta(page):
     """Return `page` with the CSP <meta> injected right after <meta charset…>. Raises ValueError on problems."""
+    page = merge_head_styles(page)
     script_hashes, style_hashes = script_and_style_hashes(page)
     allow_wasm = bool(re.search(r"<html\b[^>]*\sdata-wasm(?=[\s=>])", page, re.I))
     policy = build_policy(script_hashes, style_hashes, allow_wasm)
