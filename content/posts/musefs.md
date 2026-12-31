@@ -13,7 +13,7 @@ This has been a problem for me for well over a decade since I'm perpetually stor
 
 Say you have some music, whether that's a fresh CD rip, a digital release, whatever, and you want to keep this copy intact for archival purposes (like for incremental backups). You also want to be able to easily search/make playlists with it by tag, but a raw rip doesn't have the tags and on most digital releases they're far from comprehensive. What are the options then?
 
-The obvious one is just copy the file and tag the copy, ezpz. That works great, until you have thousands of albums (and if you're the kind of person for whom this is a concern they're probably large FLACs), at which point that's decidedly nontrivial in storage usage.
+The obvious one is just copy the file and tag the copy, ezpz. That works great, until you have thousands of albums (and if you're the kind of person for whom this is a concern they're probably large FLACs), at which point that's nontrivial in storage usage.
 
 Okay, then what about a reflink copy on a copy-on-write filesystem? Unfortunately most tagging operations are not clean, in-place, block-bounded byte swaps. The most common operation is adding a tag, which is (generally)\* adding some chunk of data in the metadata at the front of the file. Doing that immediately forces the rest of the file down, breaking block boundaries across the board, and now you're just duplicating the file again.
 
