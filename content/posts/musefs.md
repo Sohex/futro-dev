@@ -1,5 +1,5 @@
 ---
-title: "musefs: tagging music without copying files"
+title: "musefs: to tag my music I built a filesystem"
 date: 2026-12-30
 draft: false
 description: "I'm trapped in a nightmare of music formats and I can't get out."
